@@ -7,6 +7,8 @@ import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { Gem, AlarmClock, Wind, Loader, ArrowRight, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Cookies from 'js-cookie';
+
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,6 +33,8 @@ type ShuffledQuestion = {
 
 type AssessmentStep = 'welcome' | 'questions' | 'loading' | 'results';
 
+const COOKIE_NAME = 'cronos-plus-results';
+
 export default function TimeTriadAssessment() {
   const [step, setStep] = useState<AssessmentStep>('welcome');
   const [result, setResult] = useState<TimeTriadOutput | null>(null);
@@ -49,6 +53,22 @@ export default function TimeTriadAssessment() {
   });
 
   useEffect(() => {
+    const savedResult = Cookies.get(COOKIE_NAME);
+    if (savedResult) {
+        try {
+            const parsedResult = JSON.parse(savedResult);
+            // Optional: Add more robust validation here if needed
+            if (parsedResult.analysis && parsedResult.dominantSphere) {
+                setResult(parsedResult);
+                setStep('results');
+                return;
+            }
+        } catch (error) {
+            console.error("Failed to parse results from cookie", error);
+            Cookies.remove(COOKIE_NAME);
+        }
+    }
+
     if (step === 'questions' && allQuestions.length === 0) {
       const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
       const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
@@ -86,6 +106,7 @@ export default function TimeTriadAssessment() {
     if (response.success) {
       setResult(response.data);
       setStep('results');
+      Cookies.set(COOKIE_NAME, JSON.stringify(response.data), { expires: 365 });
     } else {
       toast({
         variant: 'destructive',
@@ -97,6 +118,7 @@ export default function TimeTriadAssessment() {
   }
 
   const handleReset = () => {
+    Cookies.remove(COOKIE_NAME);
     form.reset();
     setResult(null);
     setCurrentQuestionIndex(0);
