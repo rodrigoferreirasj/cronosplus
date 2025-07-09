@@ -76,7 +76,6 @@ export default function TimeTriadAssessment() {
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
-    // Fisher-Yates shuffle
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -85,7 +84,7 @@ export default function TimeTriadAssessment() {
     setAllQuestions(combined);
     form.reset({ answers: new Array(combined.length).fill('') });
     setIsReady(true);
-  }, [form]);
+  }, []);
 
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
@@ -120,15 +119,23 @@ export default function TimeTriadAssessment() {
 
   const handleReset = () => {
     Cookies.remove(COOKIE_NAME);
-    form.reset();
     setResult(null);
     setCurrentQuestionIndex(0);
     setAllQuestions([]);
-    setIsReady(false); // Set to false to re-trigger useEffect
-    
-    // Let useEffect handle re-shuffling
+    setIsReady(false);
     setStep('welcome');
-    setTimeout(() => setIsReady(true), 0);
+    // We need to re-trigger the useEffect to shuffle questions again
+    const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
+    const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
+    const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
+    const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
+    for (let i = combined.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [combined[i], combined[j]] = [combined[j], combined[i]];
+    }
+    setAllQuestions(combined);
+    form.reset({ answers: new Array(combined.length).fill('') });
+    setIsReady(true);
   };
 
   const handleNext = async () => {
@@ -146,7 +153,7 @@ export default function TimeTriadAssessment() {
     form.setValue(`answers.${currentQuestionIndex}`, value);
     setTimeout(() => {
       handleNext();
-    }, 200); // Small delay for visual feedback
+    }, 200);
   };
   
   const handleBack = () => {
