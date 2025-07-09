@@ -17,6 +17,7 @@ import { importanceQuestions, urgencyQuestions, circumstantialQuestions } from '
 import { submitAssessment } from '@/app/actions';
 import type { TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
 import ResultsCard from './results-card';
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   answers: z.array(z.string().min(1, 'Por favor, responda a esta pergunta.')),
@@ -260,7 +261,10 @@ export default function TimeTriadAssessment() {
   }
 
   return (
-    <Card className="w-full bg-[#322E46] text-white border-none">
+    <Card className={cn(
+      "w-full border-none",
+      step === 'results' ? 'bg-transparent' : 'bg-[#322E46] text-white'
+    )}>
       <AnimatePresence mode="wait">
         <motion.div
           key={step}

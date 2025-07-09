@@ -61,25 +61,25 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
   const DominantIcon = dominantSphereInfo.icon;
 
   return (
-    <div className="bg-[#322E46] text-white">
+    <Card className="bg-white text-card-foreground">
       <CardHeader>
-        <CardTitle className="text-2xl text-white">Seus Resultados</CardTitle>
-        <CardDescription className="text-gray-300">Veja como seu tempo está distribuído pelas três esferas.</CardDescription>
+        <CardTitle className="text-2xl text-foreground">Seus Resultados</CardTitle>
+        <CardDescription className="text-muted-foreground">Veja como seu tempo está distribuído pelas três esferas.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
         <div className="grid md:grid-cols-2 gap-8 items-center">
             <div>
-                 <Card className="bg-gray-800/50">
+                 <Card className="bg-slate-50 border-slate-200">
                     <CardHeader className="items-center text-center">
                         <div className="text-7xl font-bold mb-2" style={{color: dominantSphereInfo.color}}>
                           {percentages[dominantSphereKey].toFixed(1)}%
                         </div>
-                        <div className={cn("flex items-center justify-center w-16 h-16 rounded-full bg-background mb-4")}>
+                        <div className={cn("flex items-center justify-center w-16 h-16 rounded-full bg-white mb-4 shadow-inner")}>
                             <DominantIcon className="w-8 h-8" style={{color: dominantSphereInfo.color}} />
                         </div>
-                        <CardDescription className="text-gray-400">Sua esfera dominante é</CardDescription>
+                        <CardDescription className="text-muted-foreground">Sua esfera dominante é</CardDescription>
                         <CardTitle className="text-3xl" style={{color: dominantSphereInfo.color}}>{dominantSphereInfo.name}</CardTitle>
-                        <p className="text-sm text-gray-400">{dominantSphereInfo.description}</p>
+                        <p className="text-sm text-muted-foreground">{dominantSphereInfo.description}</p>
                     </CardHeader>
                 </Card>
             </div>
@@ -87,10 +87,10 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
                 <ChartContainer config={{}} className="w-full h-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }} layout="vertical">
-                            <CartesianGrid horizontal={false} stroke="rgba(255, 255, 255, 0.1)" />
-                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={90} stroke="white"/>
+                            <CartesianGrid horizontal={false} stroke="rgba(0, 0, 0, 0.1)" />
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={90} stroke="black"/>
                             <XAxis type="number" hide />
-                            <ChartTooltip cursor={{fill: 'rgba(255,255,255,0.1)'}} content={<ChartTooltipContent className="bg-[#322E46] border-gray-500" />} />
+                            <ChartTooltip cursor={{fill: 'rgba(0,0,0,0.05)'}} content={<ChartTooltipContent className="bg-white border-gray-300" />} />
                             <Bar dataKey="score" radius={8}>
                                 {chartData.map((entry, index) => (
                                     <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -99,7 +99,7 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
                                     dataKey="percentage" 
                                     position="right" 
                                     formatter={(value: number) => `${value.toFixed(1)}%`}
-                                    fill="white"
+                                    fill="black"
                                     fontWeight="bold"
                                 />
                             </Bar>
@@ -110,12 +110,12 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
         </div>
 
         <div className="space-y-4">
-            <h3 className="text-xl font-semibold text-center text-white">Distribuição Percentual</h3>
+            <h3 className="text-xl font-semibold text-center text-foreground">Distribuição Percentual</h3>
             <TooltipProvider>
               <div className="flex w-full justify-center items-end gap-8 pt-4">
                   {Object.entries(percentages).map(([sphere, percentage]) => {
                       const sphereInfo = sphereDetails[sphere as keyof typeof sphereDetails];
-                      const size = 30 + (percentage * 1.2); // Base size + percentage based increment
+                      const size = 50 + (percentage * 2); 
                       if (percentage === 0) return null;
                       return (
                           <Tooltip key={sphere}>
@@ -127,7 +127,7 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
                                       >
                                       </div>
                                       <p className="font-semibold" style={{color: sphereInfo.color}}>{sphereInfo.name}</p>
-                                      <p className="text-sm text-gray-300">{percentage.toFixed(1)}%</p>
+                                      <p className="text-sm text-muted-foreground">{percentage.toFixed(1)}%</p>
                                   </div>
                               </TooltipTrigger>
                               <TooltipContent>
@@ -141,8 +141,8 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
         </div>
         
         <div className="space-y-4">
-            <h3 className="text-xl font-semibold text-white">Análise e Recomendações</h3>
-            <div className="p-6 bg-gray-800/50 rounded-lg border border-gray-700 prose prose-sm max-w-none text-gray-300 prose-p:text-gray-300">
+            <h3 className="text-xl font-semibold text-foreground">Análise e Recomendações</h3>
+            <div className="p-6 bg-slate-50 rounded-lg border border-slate-200 prose prose-sm max-w-none text-slate-800 prose-p:text-slate-700">
                 {result.analysis.split('\n').map((paragraph, index) => (
                     paragraph.trim() && <p key={index}>{paragraph}</p>
                 ))}
@@ -150,12 +150,12 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
         </div>
 
       </CardContent>
-      <CardFooter className="border-t border-gray-700 pt-6">
-        <Button onClick={onReset} variant="outline" className="text-white hover:bg-gray-700">
+      <CardFooter className="border-t border-slate-200 pt-6">
+        <Button onClick={onReset} variant="outline">
             <RefreshCw className="mr-2 h-4 w-4" />
             Fazer o teste novamente
         </Button>
       </CardFooter>
-    </div>
+    </Card>
   );
 }
