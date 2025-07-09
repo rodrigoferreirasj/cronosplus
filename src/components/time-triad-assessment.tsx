@@ -53,22 +53,23 @@ export default function TimeTriadAssessment() {
   });
 
   useEffect(() => {
+    // Check for saved results in cookies only on the client-side
     const savedResult = Cookies.get(COOKIE_NAME);
     if (savedResult) {
         try {
             const parsedResult = JSON.parse(savedResult);
-            // Optional: Add more robust validation here if needed
             if (parsedResult.analysis && parsedResult.dominantSphere) {
                 setResult(parsedResult);
                 setStep('results');
-                return;
+                return; // Exit early if results are found
             }
         } catch (error) {
             console.error("Failed to parse results from cookie", error);
-            Cookies.remove(COOKIE_NAME);
+            Cookies.remove(COOKIE_NAME); // Clear invalid cookie
         }
     }
 
+    // This logic runs if no valid cookie was found, or on subsequent state changes.
     if (step === 'questions' && allQuestions.length === 0) {
       const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
       const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
@@ -76,6 +77,7 @@ export default function TimeTriadAssessment() {
       
       const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
       
+      // Fisher-Yates shuffle
       for (let i = combined.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [combined[i], combined[j]] = [combined[j], combined[i]];
