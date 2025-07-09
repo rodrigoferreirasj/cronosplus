@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 
 interface ResultsCardProps {
@@ -17,35 +18,47 @@ interface ResultsCardProps {
 }
 
 const sphereDetails = {
-    Importance: {
+    Importância: {
+        name: "Importância",
         icon: Gem,
         color: "hsl(var(--chart-1))",
-        className: "text-blue-500",
+        className: "bg-blue-500",
         description: "Foco em resultados e qualidade de vida."
     },
-    Urgency: {
+    Urgência: {
+        name: "Urgência",
         icon: AlarmClock,
         color: "hsl(var(--chart-3))",
-        className: "text-red-500",
+        className: "bg-red-500",
         description: "Foco em prazos e pressão."
     },
-    Circumstantial: {
+    Circunstancial: {
+        name: "Circunstancial",
         icon: Wind,
         color: "hsl(var(--chart-5))",
-        className: "text-yellow-500",
+        className: "bg-yellow-500",
         description: "Foco em desperdício e distração."
     }
 }
 
 export default function ResultsCard({ result, onReset }: ResultsCardProps) {
   const chartData = [
-    { name: 'Importância', score: result.importanceScore, fill: sphereDetails.Importance.color },
-    { name: 'Urgência', score: result.urgencyScore, fill: sphereDetails.Urgency.color },
-    { name: 'Circunstancial', score: result.circumstantialScore, fill: sphereDetails.Circumstantial.color },
+    { name: 'Importância', score: result.importanceScore, fill: sphereDetails.Importância.color },
+    { name: 'Urgência', score: result.urgencyScore, fill: sphereDetails.Urgência.color },
+    { name: 'Circunstancial', score: result.circumstantialScore, fill: sphereDetails.Circunstancial.color },
   ];
+  
+  const dominantSphereKey = result.dominantSphere as keyof typeof sphereDetails;
+  const dominantSphereInfo = sphereDetails[dominantSphereKey];
+  const DominantIcon = dominantSphereInfo.icon;
+  
+  const totalScore = result.importanceScore + result.urgencyScore + result.circumstantialScore;
 
-  const dominantSphere = result.dominantSphere as keyof typeof sphereDetails;
-  const DominantIcon = sphereDetails[dominantSphere].icon;
+  const percentages = {
+    Importância: totalScore > 0 ? (result.importanceScore / totalScore) * 100 : 0,
+    Urgência: totalScore > 0 ? (result.urgencyScore / totalScore) * 100 : 0,
+    Circunstancial: totalScore > 0 ? (result.circumstantialScore / totalScore) * 100 : 0,
+  };
 
   return (
     <div>
@@ -58,22 +71,22 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
             <div>
                  <Card className="bg-secondary/30">
                     <CardHeader className="items-center text-center">
-                        <div className={cn("flex items-center justify-center w-16 h-16 rounded-full bg-background mb-4", sphereDetails[dominantSphere].className)}>
-                            <DominantIcon className="w-8 h-8" />
+                        <div className={cn("flex items-center justify-center w-16 h-16 rounded-full bg-background mb-4")}>
+                            <DominantIcon className="w-8 h-8" style={{color: dominantSphereInfo.color}} />
                         </div>
                         <CardDescription>Sua esfera dominante é</CardDescription>
-                        <CardTitle className="text-3xl">{dominantSphere}</CardTitle>
-                        <p className="text-sm text-muted-foreground">{sphereDetails[dominantSphere].description}</p>
+                        <CardTitle className="text-3xl" style={{color: dominantSphereInfo.color}}>{dominantSphereInfo.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{dominantSphereInfo.description}</p>
                     </CardHeader>
                 </Card>
             </div>
             <div className="h-[250px]">
                 <ChartContainer config={{}} className="w-full h-full">
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
-                            <CartesianGrid vertical={false} />
-                            <XAxis dataKey="name" tickLine={false} tickMargin={10} axisLine={false} />
-                            <YAxis />
+                        <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 5 }} layout="vertical">
+                            <CartesianGrid horizontal={false} />
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={90}/>
+                            <XAxis type="number" hide />
                             <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
                             <Bar dataKey="score" radius={8} />
                         </BarChart>
@@ -81,12 +94,39 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
                 </ChartContainer>
             </div>
         </div>
+
+        <div className="space-y-4">
+            <h3 className="text-xl font-semibold text-center">Distribuição Percentual</h3>
+            <TooltipProvider>
+              <div className="flex w-full h-8 rounded-full overflow-hidden bg-muted">
+                  {Object.entries(percentages).map(([sphere, percentage]) => {
+                      const sphereInfo = sphereDetails[sphere as keyof typeof sphereDetails];
+                      if (percentage === 0) return null;
+                      return (
+                          <Tooltip key={sphere}>
+                              <TooltipTrigger asChild>
+                                  <div
+                                      className={cn("h-full flex items-center justify-center text-white font-bold transition-all duration-500", sphereInfo.className)}
+                                      style={{ width: `${percentage}%` }}
+                                  >
+                                    {percentage > 10 && <span className="text-xs truncate px-2">{sphereInfo.name}</span>}
+                                  </div>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                  <p>{sphereInfo.name}: {percentage.toFixed(1)}%</p>
+                              </TooltipContent>
+                          </Tooltip>
+                      )
+                  })}
+              </div>
+            </TooltipProvider>
+        </div>
         
         <div className="space-y-4">
             <h3 className="text-xl font-semibold">Análise e Recomendações</h3>
             <div className="p-6 bg-background rounded-lg border prose prose-sm max-w-none text-foreground">
                 {result.analysis.split('\n').map((paragraph, index) => (
-                    <p key={index}>{paragraph}</p>
+                    paragraph.trim() && <p key={index}>{paragraph}</p>
                 ))}
             </div>
         </div>

@@ -1,18 +1,18 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
-import { Gem, AlarmClock, Wind, Loader, ArrowRight } from 'lucide-react';
+import { Gem, AlarmClock, Wind, Loader, ArrowRight, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { importanceQuestions, urgencyQuestions, circumstantialQuestions } from '@/lib/questions';
 import { submitAssessment } from '@/app/actions';
@@ -20,35 +20,70 @@ import type { TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
 import ResultsCard from './results-card';
 
 const formSchema = z.object({
-  importance: z.array(z.string()).nonempty().length(importanceQuestions.length, 'Por favor, responda a todas as perguntas de Importância.'),
-  urgency: z.array(z.string()).nonempty().length(urgencyQuestions.length, 'Por favor, responda a todas as perguntas de Urgência.'),
-  circumstantial: z.array(z.string()).nonempty().length(circumstantialQuestions.length, 'Por favor, responda a todas as perguntas Circunstanciais.'),
+  answers: z.array(z.string().min(1, 'Por favor, responda a esta pergunta.')),
 });
+
+type ShuffledQuestion = {
+  text: string;
+  sphere: 'importance' | 'urgency' | 'circumstantial';
+  originalIndex: number;
+};
 
 type AssessmentStep = 'welcome' | 'questions' | 'loading' | 'results';
 
 export default function TimeTriadAssessment() {
   const [step, setStep] = useState<AssessmentStep>('welcome');
   const [result, setResult] = useState<TimeTriadOutput | null>(null);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [allQuestions, setAllQuestions] = useState<ShuffledQuestion[]>([]);
+
   const { toast } = useToast();
+
+  const totalQuestions = allQuestions.length;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      importance: [],
-      urgency: [],
-      circumstantial: [],
+      answers: [],
     },
   });
 
+  useEffect(() => {
+    if (step === 'questions' && allQuestions.length === 0) {
+      const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
+      const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
+      const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
+      
+      const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
+      
+      // Shuffle array
+      for (let i = combined.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [combined[i], combined[j]] = [combined[j], combined[i]];
+      }
+      
+      setAllQuestions(combined);
+      form.reset({ answers: new Array(combined.length).fill('') });
+    }
+  }, [step, allQuestions.length, form]);
+
+
   async function onSubmit(data: z.infer<typeof formSchema>) {
     setStep('loading');
-    const numericData = {
-        importance: data.importance.map(Number),
-        urgency: data.urgency.map(Number),
-        circumstantial: data.circumstantial.map(Number),
-    }
-    const response = await submitAssessment(numericData);
+
+    const separatedAnswers = {
+      importance: new Array(importanceQuestions.length).fill(0),
+      urgency: new Array(urgencyQuestions.length).fill(0),
+      circumstantial: new Array(circumstantialQuestions.length).fill(0),
+    };
+
+    allQuestions.forEach((question, index) => {
+      const answerValue = Number(data.answers[index]);
+      separatedAnswers[question.sphere][question.originalIndex] = answerValue;
+    });
+
+    const response = await submitAssessment(separatedAnswers);
+
     if (response.success) {
       setResult(response.data);
       setStep('results');
@@ -61,12 +96,31 @@ export default function TimeTriadAssessment() {
       setStep('questions');
     }
   }
-  
+
   const handleReset = () => {
     form.reset();
     setResult(null);
+    setCurrentQuestionIndex(0);
+    setAllQuestions([]);
     setStep('welcome');
-  }
+  };
+
+  const handleNext = async () => {
+    const isAnswered = await form.trigger(`answers.${currentQuestionIndex}`);
+    if (isAnswered) {
+      if (currentQuestionIndex < totalQuestions - 1) {
+        setCurrentQuestionIndex(prev => prev + 1);
+      } else {
+        await form.handleSubmit(onSubmit)();
+      }
+    }
+  };
+  
+  const handleBack = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(prev => prev - 1);
+    }
+  };
 
   const renderContent = () => {
     switch(step) {
@@ -111,74 +165,78 @@ export default function TimeTriadAssessment() {
         );
       case 'questions':
         const scale = [
-            { value: 1, label: 'Nunca' },
-            { value: 2, label: 'Raramente' },
-            { value: 3, label: 'Às vezes' },
-            { value: 4, label: 'Quase Sempre' },
-            { value: 5, label: 'Sempre' },
+            { value: '1', label: 'Nunca' },
+            { value: '2', label: 'Raramente' },
+            { value: '3', label: 'Às vezes' },
+            { value: '4', label: 'Quase Sempre' },
+            { value: '5', label: 'Sempre' },
         ];
         
-        const QuestionSet = ({ name, questions }: { name: "importance" | "urgency" | "circumstantial", questions: {text: string}[] }) => (
-            <div className="space-y-6">
-                {questions.map((q, index) => (
-                    <FormField
-                        key={`${name}-${index}`}
-                        control={form.control}
-                        name={`${name}.${index}` as const}
-                        render={({ field }) => (
-                            <FormItem className="space-y-3 p-4 border rounded-lg transition-colors hover:bg-secondary/30">
-                                <FormLabel className="font-normal text-base">{index + 1}. {q.text}</FormLabel>
-                                <FormControl>
-                                    <RadioGroup
-                                        onValueChange={field.onChange}
-                                        defaultValue={field.value}
-                                        className="flex flex-wrap gap-x-6 gap-y-2"
-                                    >
-                                        {scale.map(item => (
-                                            <FormItem key={item.value} className="flex items-center space-x-2 space-y-0">
-                                                <FormControl>
-                                                    <RadioGroupItem value={String(item.value)} />
-                                                </FormControl>
-                                                <FormLabel className="font-normal">{item.label}</FormLabel>
-                                            </FormItem>
-                                        ))}
-                                    </RadioGroup>
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                ))}
-            </div>
-        );
+        if (!allQuestions.length) {
+            return (
+              <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+                  <Loader className="h-16 w-16 animate-spin text-primary" />
+                  <p className="text-xl text-muted-foreground">Preparando o questionário...</p>
+              </div>
+            );
+        }
+
+        const currentQuestion = allQuestions[currentQuestionIndex];
+
         return (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 <CardHeader>
-                  <CardTitle className="text-2xl">Avaliação da Tríade do Tempo</CardTitle>
-                  <CardDescription>Responda a todas as perguntas em cada esfera para continuar.</CardDescription>
+                    <Progress value={(currentQuestionIndex / totalQuestions) * 100} className="w-full" />
+                    <CardTitle className="text-2xl pt-4">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <Tabs defaultValue="importance" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
-                      <TabsTrigger value="importance"><Gem className="mr-2 h-4 w-4" /> Importância</TabsTrigger>
-                      <TabsTrigger value="urgency"><AlarmClock className="mr-2 h-4 w-4" /> Urgência</TabsTrigger>
-                      <TabsTrigger value="circumstantial"><Wind className="mr-2 h-4 w-4" /> Circunstancial</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="importance" className="mt-6">
-                      <QuestionSet name="importance" questions={importanceQuestions} />
-                    </TabsContent>
-                    <TabsContent value="urgency" className="mt-6">
-                      <QuestionSet name="urgency" questions={urgencyQuestions} />
-                    </TabsContent>
-                    <TabsContent value="circumstantial" className="mt-6">
-                      <QuestionSet name="circumstantial" questions={circumstantialQuestions} />
-                    </TabsContent>
-                  </Tabs>
+                <CardContent className="min-h-[200px]">
+                  <AnimatePresence mode="wait">
+                      <motion.div
+                          key={currentQuestionIndex}
+                          initial={{ opacity: 0, x: 50 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: -50 }}
+                          transition={{ duration: 0.3 }}
+                      >
+                          <FormField
+                              control={form.control}
+                              name={`answers.${currentQuestionIndex}`}
+                              render={({ field }) => (
+                                  <FormItem className="space-y-4">
+                                      <FormLabel className="text-lg font-semibold">{currentQuestion.text}</FormLabel>
+                                      <FormControl>
+                                          <RadioGroup
+                                              onValueChange={field.onChange}
+                                              value={field.value}
+                                              className="flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-3 pt-2"
+                                          >
+                                              {scale.map(item => (
+                                                  <FormItem key={item.value} className="flex items-center space-x-2 space-y-0">
+                                                      <FormControl>
+                                                          <RadioGroupItem value={item.value} />
+                                                      </FormControl>
+                                                      <FormLabel className="font-normal">{item.label}</FormLabel>
+                                                  </FormItem>
+                                              ))}
+                                          </RadioGroup>
+                                      </FormControl>
+                                      <FormMessage />
+                                  </FormItem>
+                              )}
+                          />
+                      </motion.div>
+                  </AnimatePresence>
                 </CardContent>
-                 <CardFooter>
-                    <Button type="submit" size="lg" disabled={!form.formState.isValid}>Analisar minhas Respostas</Button>
+                <CardFooter className="flex justify-between">
+                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0}>
+                        <ArrowLeft className="mr-2" /> Voltar
+                    </Button>
+                    <Button type="button" onClick={handleNext} size="lg">
+                        {currentQuestionIndex === totalQuestions - 1 ? 'Finalizar e Ver Resultado' : 'Próxima'}
+                        <ArrowRight className="ml-2" />
+                    </Button>
                 </CardFooter>
               </form>
             </Form>

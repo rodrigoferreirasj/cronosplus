@@ -1,3 +1,4 @@
+
 // src/ai/flows/time-triad-analyzer.ts
 'use server';
 
@@ -15,16 +16,16 @@ import {z} from 'genkit';
 const TimeTriadInputSchema = z.object({
   importanceResponses: z.array(z.number().min(1).max(5)).length(12).describe('An array of 12 numbers, each representing the user response (1-5) to the Importance questions.'),
   urgencyResponses: z.array(z.number().min(1).max(5)).length(13).describe('An array of 13 numbers, each representing the user response (1-5) to the Urgency questions.'),
-  circumstantialResponses: z.array(z.number().min(1).max(5)).length(15).describe('An array of 15 numbers, each representing the user response (1-5) to the Circumstantial questions.'),
+  circumstantialResponses: z.array(z.number().min(1).max(5)).length(14).describe('An array of 14 numbers, each representing the user response (1-5) to the Circumstantial questions.'),
 });
 export type TimeTriadInput = z.infer<typeof TimeTriadInputSchema>;
 
 const TimeTriadOutputSchema = z.object({
-  importanceScore: z.number().describe('The total score for the Importance sphere.'),
-  urgencyScore: z.number().describe('The total score for the Urgency sphere.'),
-  circumstantialScore: z.number().describe('The total score for the Circumstantial sphere.'),
-  dominantSphere: z.string().describe('The sphere (Importance, Urgency, or Circumstantial) with the highest score.'),
-  analysis: z.string().describe('An analysis of the user time allocation across the three spheres, and personalized recommendations.'),
+  importanceScore: z.number().describe('A pontuação total para a esfera da Importância.'),
+  urgencyScore: z.number().describe('A pontuação total para a esfera da Urgência.'),
+  circumstantialScore: z.number().describe('A pontuação total para a esfera Circunstancial.'),
+  dominantSphere: z.enum(["Importância", "Urgência", "Circunstancial"]).describe('A esfera (Importância, Urgência ou Circunstancial) com a maior pontuação.'),
+  analysis: z.string().describe('Uma análise da alocação de tempo do usuário nas três esferas e recomendações personalizadas, em português do Brasil.'),
 });
 export type TimeTriadOutput = z.infer<typeof TimeTriadOutputSchema>;
 
@@ -36,17 +37,17 @@ const prompt = ai.definePrompt({
   name: 'timeTriadAnalysisPrompt',
   input: {schema: TimeTriadInputSchema},
   output: {schema: TimeTriadOutputSchema},
-  prompt: `You are an expert in time management and productivity, specializing in the Time Triad methodology. You are analyzing a user's time allocation based on their responses to a series of questions related to Importance, Urgency, and Circumstantial activities.
+  prompt: `Você é um especialista em gestão de tempo e produtividade, especializado na metodologia da Tríade do Tempo. Sua resposta DEVE ser em português do Brasil. Você está analisando a alocação de tempo de um usuário com base em suas respostas a uma série de perguntas relacionadas a atividades de Importância, Urgência e Circunstanciais.
 
-  The user has provided the following responses (1-5) for each sphere:
+  O usuário forneceu as seguintes respostas (de 1 a 5) para cada esfera:
 
-  Importance Responses: {{{importanceResponses}}}
-  Urgency Responses: {{{urgencyResponses}}}
-  Circumstantial Responses: {{{circumstantialResponses}}}
+  Respostas de Importância: {{{importanceResponses}}}
+  Respostas de Urgência: {{{urgencyResponses}}}
+  Respostas Circunstanciais: {{{circumstantialResponses}}}
 
-  Calculate the total score for each sphere by summing the responses. Determine the dominant sphere (the sphere with the highest score). Provide an analysis of the user's time allocation across the three spheres. Offer personalized recommendations on how the user can shift their time and energy towards the Importance sphere, reducing time spent on Urgency and Circumstantial activities.
+  Calcule a pontuação total para cada esfera somando as respostas. Determine a esfera dominante (a esfera com a maior pontuação). Forneça uma análise detalhada sobre a alocação de tempo do usuário entre as três esferas. Ofereça recomendações personalizadas e práticas sobre como o usuário pode direcionar seu tempo e energia para a esfera da Importância, reduzindo o tempo gasto em atividades de Urgência e Circunstanciais.
 
-  Your analysis should include specific, actionable steps the user can take to improve their time management skills and increase their focus on high-impact activities. Take into consideration that high scores for Urgency and Circumstantial spheres indicate the need for better planning, prioritization, and delegation skills.
+  Sua análise deve incluir passos específicos e acionáveis que o usuário pode tomar para melhorar suas habilidades de gestão do tempo e aumentar seu foco em atividades de alto impacto. Leve em consideração que pontuações altas nas esferas de Urgência e Circunstancial indicam a necessidade de melhores habilidades de planejamento, priorização e delegação. A resposta deve ser formatada com parágrafos separados por quebras de linha.
 `,
 });
 
@@ -61,22 +62,17 @@ const analyzeTimeTriadFlow = ai.defineFlow(
     const urgencyScore = input.urgencyResponses.reduce((sum, response) => sum + response, 0);
     const circumstantialScore = input.circumstantialResponses.reduce((sum, response) => sum + response, 0);
 
-    const {output} = await prompt({
-      ...input,
-      importanceResponses: input.importanceResponses,
-      urgencyResponses: input.urgencyResponses,
-      circumstantialResponses: input.circumstantialResponses,
-    });
+    const {output} = await prompt(input);
 
     output!.importanceScore = importanceScore
     output!.urgencyScore = urgencyScore
     output!.circumstantialScore = circumstantialScore
 
-    let dominantSphere = 'Importance';
-    if (urgencyScore > importanceScore && urgencyScore > circumstantialScore) {
-      dominantSphere = 'Urgency';
+    let dominantSphere: "Importância" | "Urgência" | "Circunstancial" = 'Importância';
+    if (urgencyScore >= importanceScore && urgencyScore >= circumstantialScore) {
+      dominantSphere = 'Urgência';
     } else if (circumstantialScore > importanceScore && circumstantialScore > urgencyScore) {
-      dominantSphere = 'Circumstantial';
+      dominantSphere = 'Circunstancial';
     }
 
     output!.dominantSphere = dominantSphere;

@@ -1,9 +1,9 @@
+
 export type Question = {
   text: string;
 };
 
 // NOTE: The AI flow `time-triad-analyzer` expects 12 importance questions.
-// The user provided 13, so the last one has been omitted to match the backend requirement.
 export const importanceQuestions: Question[] = [
   { text: 'Tenho clareza sobre minhas 3 a 5 metas mais importantes para este ano.' },
   { text: 'Meu planejamento diário/semanal reflete minhas metas de longo prazo.' },

@@ -23,14 +23,11 @@ type ServerActionResult = {
 export async function submitAssessment(data: z.infer<typeof formSchema>): Promise<ServerActionResult> {
   try {
     const validatedData = formSchema.parse(data);
-
-    // Adapt data to match AI flow schema
-    // The AI flow expects 12 importance, 13 urgency, and 15 circumstantial responses.
+    
     const timeTriadInput: TimeTriadInput = {
       importanceResponses: validatedData.importance,
       urgencyResponses: validatedData.urgency,
-      // We have 14 circumstantial questions, so we pad with a neutral '3' to match the AI's expectation of 15.
-      circumstantialResponses: [...validatedData.circumstantial, 3],
+      circumstantialResponses: validatedData.circumstantial,
     };
 
     const result = await analyzeTimeTriad(timeTriadInput);
