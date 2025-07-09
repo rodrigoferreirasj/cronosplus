@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Gem, AlarmClock, Wind, Loader, ArrowRight, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -40,6 +40,7 @@ export default function TimeTriadAssessment() {
   const [result, setResult] = useState<TimeTriadOutput | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [allQuestions, setAllQuestions] = useState<ShuffledQuestion[]>([]);
+  const [isReady, setIsReady] = useState(false);
 
   const { toast } = useToast();
 
@@ -60,6 +61,7 @@ export default function TimeTriadAssessment() {
         if (parsedResult.analysis && parsedResult.dominantSphere) {
           setResult(parsedResult);
           setStep('results');
+          setIsReady(true);
           return;
         }
       } catch (error) {
@@ -82,8 +84,8 @@ export default function TimeTriadAssessment() {
     
     setAllQuestions(combined);
     form.reset({ answers: new Array(combined.length).fill('') });
-
-  }, []);
+    setIsReady(true);
+  }, [form]);
 
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
@@ -122,20 +124,11 @@ export default function TimeTriadAssessment() {
     setResult(null);
     setCurrentQuestionIndex(0);
     setAllQuestions([]);
-    setStep('welcome');
+    setIsReady(false); // Set to false to re-trigger useEffect
     
-    // Re-shuffle questions on reset
-     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
-      const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
-      const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
-      const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
-      for (let i = combined.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [combined[i], combined[j]] = [combined[j], combined[i]];
-      }
-      setAllQuestions(combined);
-      form.reset({ answers: new Array(combined.length).fill('') });
-
+    // Let useEffect handle re-shuffling
+    setStep('welcome');
+    setTimeout(() => setIsReady(true), 0);
   };
 
   const handleNext = async () => {
@@ -161,6 +154,17 @@ export default function TimeTriadAssessment() {
       setCurrentQuestionIndex(prev => prev - 1);
     }
   };
+  
+  if (!isReady) {
+    return (
+      <Card className="bg-[#322E46] text-white w-full border-none">
+        <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4 text-white">
+            <Loader className="h-16 w-16 animate-spin text-primary" />
+            <p className="text-xl">Carregando...</p>
+        </div>
+      </Card>
+    );
+  }
 
   const renderContent = () => {
     switch(step) {
