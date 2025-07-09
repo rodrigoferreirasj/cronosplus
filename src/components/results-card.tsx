@@ -1,7 +1,6 @@
-
 "use client";
 
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from 'recharts';
 import { Gem, AlarmClock, Wind, RefreshCw } from 'lucide-react';
 
 import type { TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
@@ -22,36 +21,26 @@ const sphereDetails = {
         name: "Importância",
         icon: Gem,
         color: "hsl(var(--chart-1))",
-        className: "bg-blue-500",
+        className: "bg-green-600",
         description: "Foco em resultados e qualidade de vida."
     },
     Urgência: {
         name: "Urgência",
         icon: AlarmClock,
-        color: "hsl(var(--chart-3))",
-        className: "bg-red-500",
+        color: "hsl(var(--chart-2))",
+        className: "bg-red-600",
         description: "Foco em prazos e pressão."
     },
     Circunstancial: {
         name: "Circunstancial",
         icon: Wind,
-        color: "hsl(var(--chart-5))",
-        className: "bg-yellow-500",
+        color: "hsl(var(--chart-3))",
+        className: "bg-orange-500",
         description: "Foco em desperdício e distração."
     }
 }
 
 export default function ResultsCard({ result, onReset }: ResultsCardProps) {
-  const chartData = [
-    { name: 'Importância', score: result.importanceScore, fill: sphereDetails.Importância.color },
-    { name: 'Urgência', score: result.urgencyScore, fill: sphereDetails.Urgência.color },
-    { name: 'Circunstancial', score: result.circumstantialScore, fill: sphereDetails.Circunstancial.color },
-  ];
-  
-  const dominantSphereKey = result.dominantSphere as keyof typeof sphereDetails;
-  const dominantSphereInfo = sphereDetails[dominantSphereKey];
-  const DominantIcon = dominantSphereInfo.icon;
-  
   const totalScore = result.importanceScore + result.urgencyScore + result.circumstantialScore;
 
   const percentages = {
@@ -60,21 +49,34 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
     Circunstancial: totalScore > 0 ? (result.circumstantialScore / totalScore) * 100 : 0,
   };
 
+  const chartData = [
+    { name: 'Importância', score: result.importanceScore, percentage: percentages.Importância, fill: sphereDetails.Importância.color },
+    { name: 'Urgência', score: result.urgencyScore, percentage: percentages.Urgência, fill: sphereDetails.Urgência.color },
+    { name: 'Circunstancial', score: result.circumstantialScore, percentage: percentages.Circunstancial, fill: sphereDetails.Circunstancial.color },
+  ];
+  
+  const dominantSphereKey = result.dominantSphere as keyof typeof sphereDetails;
+  const dominantSphereInfo = sphereDetails[dominantSphereKey];
+  const DominantIcon = dominantSphereInfo.icon;
+
   return (
-    <div>
+    <div className="bg-white text-gray-800">
       <CardHeader>
-        <CardTitle className="text-2xl">Seus Resultados</CardTitle>
-        <CardDescription>Veja como seu tempo está distribuído pelas três esferas.</CardDescription>
+        <CardTitle className="text-2xl text-foreground">Seus Resultados</CardTitle>
+        <CardDescription className="text-muted-foreground">Veja como seu tempo está distribuído pelas três esferas.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
         <div className="grid md:grid-cols-2 gap-8 items-center">
             <div>
                  <Card className="bg-secondary/30">
                     <CardHeader className="items-center text-center">
+                        <div className="text-7xl font-bold mb-2" style={{color: dominantSphereInfo.color}}>
+                          {percentages[dominantSphereKey].toFixed(1)}%
+                        </div>
                         <div className={cn("flex items-center justify-center w-16 h-16 rounded-full bg-background mb-4")}>
                             <DominantIcon className="w-8 h-8" style={{color: dominantSphereInfo.color}} />
                         </div>
-                        <CardDescription>Sua esfera dominante é</CardDescription>
+                        <CardDescription className="text-muted-foreground">Sua esfera dominante é</CardDescription>
                         <CardTitle className="text-3xl" style={{color: dominantSphereInfo.color}}>{dominantSphereInfo.name}</CardTitle>
                         <p className="text-sm text-muted-foreground">{dominantSphereInfo.description}</p>
                     </CardHeader>
@@ -83,12 +85,23 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
             <div className="h-[250px]">
                 <ChartContainer config={{}} className="w-full h-full">
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 5 }} layout="vertical">
+                        <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }} layout="vertical">
                             <CartesianGrid horizontal={false} />
-                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={90}/>
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={90} stroke="#333"/>
                             <XAxis type="number" hide />
                             <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                            <Bar dataKey="score" radius={8} />
+                            <Bar dataKey="score" radius={8}>
+                                {chartData.map((entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                                ))}
+                                <LabelList 
+                                    dataKey="percentage" 
+                                    position="right" 
+                                    formatter={(value: number) => `${value.toFixed(1)}%`}
+                                    fill="#333"
+                                    fontWeight="bold"
+                                />
+                            </Bar>
                         </BarChart>
                     </ResponsiveContainer>
                 </ChartContainer>
@@ -96,7 +109,7 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
         </div>
 
         <div className="space-y-4">
-            <h3 className="text-xl font-semibold text-center">Distribuição Percentual</h3>
+            <h3 className="text-xl font-semibold text-center text-foreground">Distribuição Percentual</h3>
             <TooltipProvider>
               <div className="flex w-full h-8 rounded-full overflow-hidden bg-muted">
                   {Object.entries(percentages).map(([sphere, percentage]) => {
@@ -123,7 +136,7 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
         </div>
         
         <div className="space-y-4">
-            <h3 className="text-xl font-semibold">Análise e Recomendações</h3>
+            <h3 className="text-xl font-semibold text-foreground">Análise e Recomendações</h3>
             <div className="p-6 bg-background rounded-lg border prose prose-sm max-w-none text-foreground">
                 {result.analysis.split('\n').map((paragraph, index) => (
                     paragraph.trim() && <p key={index}>{paragraph}</p>

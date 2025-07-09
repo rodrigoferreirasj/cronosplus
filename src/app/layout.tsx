@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Tempo Equilíbrio',
+  title: 'Cronos+',
   description: 'Avalie sua gestão de tempo com o teste da Tríade do Tempo.',
 };
 

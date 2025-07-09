@@ -11,7 +11,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { importanceQuestions, urgencyQuestions, circumstantialQuestions } from '@/lib/questions';
@@ -56,7 +55,6 @@ export default function TimeTriadAssessment() {
       
       const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
       
-      // Shuffle array
       for (let i = combined.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -115,6 +113,13 @@ export default function TimeTriadAssessment() {
       }
     }
   };
+
+  const handleAnswer = (value: string) => {
+    form.setValue(`answers.${currentQuestionIndex}`, value);
+    setTimeout(() => {
+      handleNext();
+    }, 200); // Small delay for visual feedback
+  };
   
   const handleBack = () => {
     if (currentQuestionIndex > 0) {
@@ -134,25 +139,25 @@ export default function TimeTriadAssessment() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-start gap-4 p-4 bg-secondary/50 rounded-lg">
-                <Gem className="h-8 w-8 text-blue-500 mt-1" />
+              <div className="flex items-start gap-4 p-4 bg-green-600/10 rounded-lg">
+                <Gem className="h-8 w-8 text-green-600 mt-1" />
                 <div>
-                  <h3 className="font-semibold text-primary-foreground">Importância</h3>
-                  <p className="text-sm text-muted-foreground">Atividades que trazem resultados significativos a longo prazo e estão alinhadas com suas metas e valores.</p>
+                  <h3 className="font-semibold text-green-800">Importância</h3>
+                  <p className="text-sm text-green-700">Atividades que trazem resultados significativos a longo prazo e estão alinhadas com suas metas e valores.</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-secondary/50 rounded-lg">
-                <AlarmClock className="h-8 w-8 text-red-500 mt-1" />
+               <div className="flex items-start gap-4 p-4 bg-red-600/10 rounded-lg">
+                <AlarmClock className="h-8 w-8 text-red-600 mt-1" />
                 <div>
-                  <h3 className="font-semibold text-primary-foreground">Urgência</h3>
-                  <p className="text-sm text-muted-foreground">Atividades com prazo iminente, que geram estresse e a sensação de estar sempre "apagando incêndios".</p>
+                  <h3 className="font-semibold text-red-800">Urgência</h3>
+                  <p className="text-sm text-red-700">Atividades com prazo iminente, que geram estresse e a sensação de estar sempre "apagando incêndios".</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-secondary/50 rounded-lg">
-                <Wind className="h-8 w-8 text-yellow-500 mt-1" />
+               <div className="flex items-start gap-4 p-4 bg-orange-500/10 rounded-lg">
+                <Wind className="h-8 w-8 text-orange-500 mt-1" />
                 <div>
-                  <h3 className="font-semibold text-primary-foreground">Circunstancial</h3>
-                  <p className="text-sm text-muted-foreground">Atividades desnecessárias, que não geram resultados e são feitas por hábito ou distração.</p>
+                  <h3 className="font-semibold text-orange-800">Circunstancial</h3>
+                  <p className="text-sm text-orange-700">Atividades desnecessárias, que não geram resultados e são feitas por hábito ou distração.</p>
                 </div>
               </div>
             </CardContent>
@@ -174,22 +179,23 @@ export default function TimeTriadAssessment() {
         
         if (!allQuestions.length) {
             return (
-              <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+              <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4 text-card-foreground">
                   <Loader className="h-16 w-16 animate-spin text-primary" />
-                  <p className="text-xl text-muted-foreground">Preparando o questionário...</p>
+                  <p className="text-xl">Preparando o questionário...</p>
               </div>
             );
         }
 
         const currentQuestion = allQuestions[currentQuestionIndex];
+        const currentAnswer = form.watch(`answers.${currentQuestionIndex}`);
 
         return (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
                 <CardHeader>
                     <Progress value={(currentQuestionIndex / totalQuestions) * 100} className="w-full" />
-                    <CardTitle className="text-2xl pt-4">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
+                    <CardTitle className="text-2xl pt-4 text-card-foreground">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
                 </CardHeader>
                 <CardContent className="min-h-[200px]">
                   <AnimatePresence mode="wait">
@@ -204,23 +210,22 @@ export default function TimeTriadAssessment() {
                               control={form.control}
                               name={`answers.${currentQuestionIndex}`}
                               render={({ field }) => (
-                                  <FormItem className="space-y-4">
-                                      <FormLabel className="text-lg font-semibold">{currentQuestion.text}</FormLabel>
+                                  <FormItem className="space-y-6">
+                                      <FormLabel className="text-xl font-semibold text-card-foreground text-center block">{currentQuestion.text}</FormLabel>
                                       <FormControl>
-                                          <RadioGroup
-                                              onValueChange={field.onChange}
-                                              value={field.value}
-                                              className="flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-3 pt-2"
-                                          >
-                                              {scale.map(item => (
-                                                  <FormItem key={item.value} className="flex items-center space-x-2 space-y-0">
-                                                      <FormControl>
-                                                          <RadioGroupItem value={item.value} />
-                                                      </FormControl>
-                                                      <FormLabel className="font-normal">{item.label}</FormLabel>
-                                                  </FormItem>
-                                              ))}
-                                          </RadioGroup>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 pt-4">
+                                            {scale.map(item => (
+                                                <Button
+                                                    key={item.value}
+                                                    type="button"
+                                                    variant={currentAnswer === item.value ? "default" : "secondary"}
+                                                    className="h-24 text-base font-semibold rounded-lg flex-1"
+                                                    onClick={() => handleAnswer(item.value)}
+                                                >
+                                                    {item.label}
+                                                </Button>
+                                            ))}
+                                        </div>
                                       </FormControl>
                                       <FormMessage />
                                   </FormItem>
@@ -233,9 +238,9 @@ export default function TimeTriadAssessment() {
                     <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0}>
                         <ArrowLeft className="mr-2" /> Voltar
                     </Button>
-                    <Button type="button" onClick={handleNext} size="lg">
-                        {currentQuestionIndex === totalQuestions - 1 ? 'Finalizar e Ver Resultado' : 'Próxima'}
-                        <ArrowRight className="ml-2" />
+                    <span className="text-sm text-muted-foreground">Pressione Enter ou clique para avançar</span>
+                    <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
+                        Próxima <ArrowRight className="ml-2" />
                     </Button>
                 </CardFooter>
               </form>
@@ -246,7 +251,7 @@ export default function TimeTriadAssessment() {
         return (
             <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
                 <Loader className="h-16 w-16 animate-spin text-primary" />
-                <p className="text-xl text-muted-foreground">Analisando suas respostas...</p>
+                <p className="text-xl text-card-foreground">Analisando suas respostas...</p>
             </div>
         );
       case 'results':
@@ -255,7 +260,7 @@ export default function TimeTriadAssessment() {
   }
 
   return (
-    <Card className="w-full">
+    <Card className="w-full bg-card text-card-foreground">
       <AnimatePresence mode="wait">
         <motion.div
           key={step}
