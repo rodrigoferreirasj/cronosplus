@@ -133,31 +133,31 @@ export default function TimeTriadAssessment() {
         return (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <CardHeader>
-              <CardTitle className="text-2xl">Bem-vindo(a) ao Teste da Tríade do Tempo</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-2xl text-white">Bem-vindo(a) ao Teste da Tríade do Tempo</CardTitle>
+              <CardDescription className="text-gray-300">
                 Vamos descobrir como você utiliza seu tempo. Para cada frase a seguir, avalie com que frequência ela descreve seu comportamento.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-start gap-4 p-4 bg-green-600/10 rounded-lg">
+              <div className="flex items-start gap-4 p-4 bg-white rounded-lg border">
                 <Gem className="h-8 w-8 text-green-600 mt-1" />
                 <div>
                   <h3 className="font-semibold text-green-800">Importância</h3>
-                  <p className="text-sm text-green-700">Atividades que trazem resultados significativos a longo prazo e estão alinhadas com suas metas e valores.</p>
+                  <p className="text-sm text-gray-600">Atividades que trazem resultados significativos a longo prazo e estão alinhadas com suas metas e valores.</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-red-600/10 rounded-lg">
+               <div className="flex items-start gap-4 p-4 bg-white rounded-lg border">
                 <AlarmClock className="h-8 w-8 text-red-600 mt-1" />
                 <div>
                   <h3 className="font-semibold text-red-800">Urgência</h3>
-                  <p className="text-sm text-red-700">Atividades com prazo iminente, que geram estresse e a sensação de estar sempre "apagando incêndios".</p>
+                  <p className="text-sm text-gray-600">Atividades com prazo iminente, que geram estresse e a sensação de estar sempre "apagando incêndios".</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-orange-500/10 rounded-lg">
+               <div className="flex items-start gap-4 p-4 bg-white rounded-lg border">
                 <Wind className="h-8 w-8 text-orange-500 mt-1" />
                 <div>
                   <h3 className="font-semibold text-orange-800">Circunstancial</h3>
-                  <p className="text-sm text-orange-700">Atividades desnecessárias, que não geram resultados e são feitas por hábito ou distração.</p>
+                  <p className="text-sm text-gray-600">Atividades desnecessárias, que não geram resultados e são feitas por hábito ou distração.</p>
                 </div>
               </div>
             </CardContent>
@@ -179,7 +179,7 @@ export default function TimeTriadAssessment() {
         
         if (!allQuestions.length) {
             return (
-              <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4 text-card-foreground">
+              <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4 text-white">
                   <Loader className="h-16 w-16 animate-spin text-primary" />
                   <p className="text-xl">Preparando o questionário...</p>
               </div>
@@ -195,7 +195,7 @@ export default function TimeTriadAssessment() {
               <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
                 <CardHeader>
                     <Progress value={(currentQuestionIndex / totalQuestions) * 100} className="w-full" />
-                    <CardTitle className="text-2xl pt-4 text-card-foreground">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
+                    <CardTitle className="text-2xl pt-4 text-white">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
                 </CardHeader>
                 <CardContent className="min-h-[200px]">
                   <AnimatePresence mode="wait">
@@ -211,7 +211,7 @@ export default function TimeTriadAssessment() {
                               name={`answers.${currentQuestionIndex}`}
                               render={({ field }) => (
                                   <FormItem className="space-y-6">
-                                      <FormLabel className="text-xl font-semibold text-card-foreground text-center block">{currentQuestion.text}</FormLabel>
+                                      <FormLabel className="text-xl font-semibold text-white text-center block">{currentQuestion.text}</FormLabel>
                                       <FormControl>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 pt-4">
                                             {scale.map(item => (
@@ -235,10 +235,10 @@ export default function TimeTriadAssessment() {
                   </AnimatePresence>
                 </CardContent>
                 <CardFooter className="flex justify-between">
-                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0}>
+                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0} className="text-blue-400 hover:text-blue-300 border-blue-400 hover:border-blue-300">
                         <ArrowLeft className="mr-2" /> Voltar
                     </Button>
-                    <span className="text-sm text-muted-foreground">Pressione Enter ou clique para avançar</span>
+                    <span className="text-sm text-gray-400">Pressione Enter ou clique para avançar</span>
                     <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
                         Próxima <ArrowRight className="ml-2" />
                     </Button>
@@ -251,7 +251,7 @@ export default function TimeTriadAssessment() {
         return (
             <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
                 <Loader className="h-16 w-16 animate-spin text-primary" />
-                <p className="text-xl text-card-foreground">Analisando suas respostas...</p>
+                <p className="text-xl text-white">Analisando suas respostas...</p>
             </div>
         );
       case 'results':
@@ -260,7 +260,7 @@ export default function TimeTriadAssessment() {
   }
 
   return (
-    <Card className="w-full bg-card text-card-foreground">
+    <Card className="w-full bg-[#322E46] text-white border-none">
       <AnimatePresence mode="wait">
         <motion.div
           key={step}
