@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -44,10 +45,18 @@ export async function submitAssessment(
     };
 
     const result = await analyzeTimeTriad(timeTriadInput);
+    
+    const totalScore = result.importanceScore + result.urgencyScore + result.circumstantialScore;
+    const percentages = {
+        Importância: totalScore > 0 ? (result.importanceScore / totalScore) * 100 : 0,
+        Urgência: totalScore > 0 ? (result.urgencyScore / totalScore) * 100 : 0,
+        Circunstancial: totalScore > 0 ? (result.circumstantialScore / totalScore) * 100 : 0,
+    };
+
 
     await sendEmail({
         from: validatedUser.email,
-        to: process.env.EMAIL_TO!,
+        to: "seuspontosfortes@gmail.com",
         subject: `Novo Resultado Tríade do Tempo: ${validatedUser.firstName} ${validatedUser.lastName}`,
         html: `
             <h1>Novo Resultado do Assessment da Tríade do Tempo</h1>
@@ -62,9 +71,9 @@ export async function submitAssessment(
             <h2>Resultados:</h2>
             <ul>
                 <li><strong>Esfera Dominante:</strong> ${result.dominantSphere}</li>
-                <li><strong>Pontuação Importância:</strong> ${result.importanceScore}</li>
-                <li><strong>Pontuação Urgência:</strong> ${result.urgencyScore}</li>
-                <li><strong>Pontuação Circunstancial:</strong> ${result.circumstantialScore}</li>
+                <li><strong>Percentual Importância:</strong> ${percentages.Importância.toFixed(1)}%</li>
+                <li><strong>Percentual Urgência:</strong> ${percentages.Urgência.toFixed(1)}%</li>
+                <li><strong>Percentual Circunstancial:</strong> ${percentages.Circunstancial.toFixed(1)}%</li>
             </ul>
         `
     });

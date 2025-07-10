@@ -51,6 +51,11 @@ const TextRenderer = ({ text, isDominant }: { text: string; isDominant?: boolean
       <div className={cn("p-4 sm:p-6 bg-slate-50 rounded-lg border border-slate-200 prose prose-sm max-w-none text-slate-800 prose-p:text-slate-700 space-y-3", isDominant && "ring-2 ring-primary")}>
         {text.split('\n').map((paragraph, index) => {
             if (!paragraph.trim()) return null;
+            
+            // Handle horizontal rule
+            if (paragraph.trim() === '⸻') {
+                return <hr key={index} className="my-4 border-slate-200" />;
+            }
 
             if (paragraph.startsWith('### **')) {
                 const content = paragraph.replace(/### \*\*/g, '').replace(/\*\*/g, '');
@@ -100,37 +105,37 @@ export default function ResultsCard({ result, userData, onReset }: ResultsCardPr
   };
   
   return (
-    <Card className="bg-white text-card-foreground print:shadow-none print:border-none">
+    <Card className="text-card-foreground print:shadow-none print:border-none bg-card">
       <CardHeader>
-        <CardTitle className="text-2xl text-foreground">Seus Resultados</CardTitle>
+        <CardTitle className="text-2xl text-card-foreground">Seus Resultados</CardTitle>
         <CardDescription className="text-muted-foreground">Veja como seu tempo está distribuído pelas três esferas.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
         
         <Card className="bg-slate-50 border-slate-200">
             <CardHeader>
-                <CardTitle className="text-xl">Resumo do Participante</CardTitle>
+                <CardTitle className="text-xl text-slate-800">Resumo do Participante</CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-slate-700">
                     <div className="flex items-center gap-2">
-                        <User className="w-4 h-4 text-muted-foreground" />
+                        <User className="w-4 h-4 text-slate-500" />
                         <span>{userData.firstName} {userData.lastName}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Building className="w-4 h-4 text-muted-foreground" />
+                        <Building className="w-4 h-4 text-slate-500" />
                         <span>{userData.company}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Briefcase className="w-4 h-4 text-muted-foreground" />
+                        <Briefcase className="w-4 h-4 text-slate-500" />
                         <span>{userData.role}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Mail className="w-4 h-4 text-muted-foreground" />
+                        <Mail className="w-4 h-4 text-slate-500" />
                         <span>{userData.email}</span>
                     </div>
                      <div className="flex items-center gap-2">
-                        <Phone className="w-4 h-4 text-muted-foreground" />
+                        <Phone className="w-4 h-4 text-slate-500" />
                         <span>{userData.whatsapp}</span>
                     </div>
                 </div>
@@ -147,7 +152,7 @@ export default function ResultsCard({ result, userData, onReset }: ResultsCardPr
                         <div className={cn("flex items-center justify-center w-16 h-16 rounded-full bg-white mb-4 shadow-inner")}>
                             <DominantIcon className="w-8 h-8" style={{color: dominantSphereInfo.color}} />
                         </div>
-                        <CardDescription className="text-muted-foreground">Sua esfera dominante é</CardDescription>
+                        <CardDescription className="text-slate-500">Sua esfera dominante é</CardDescription>
                         <CardTitle className="text-3xl" style={{color: dominantSphereInfo.color}}>{dominantSphereInfo.name}</CardTitle>
                     </CardHeader>
                 </Card>
@@ -156,10 +161,10 @@ export default function ResultsCard({ result, userData, onReset }: ResultsCardPr
                 <ChartContainer config={{}} className="w-full h-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }} layout="vertical">
-                            <CartesianGrid horizontal={false} stroke="rgba(0, 0, 0, 0.1)" />
-                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={90} stroke="black"/>
+                            <CartesianGrid horizontal={false} stroke="rgba(255, 255, 255, 0.1)" />
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={90} stroke="white"/>
                             <XAxis type="number" hide />
-                            <ChartTooltip cursor={{fill: 'rgba(0,0,0,0.05)'}} content={<ChartTooltipContent className="bg-white border-gray-300" />} />
+                            <ChartTooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} content={<ChartTooltipContent className="bg-white border-gray-300 text-gray-800" />} />
                             <Bar dataKey="score" radius={8}>
                                 {chartData.map((entry, index) => (
                                     <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -168,7 +173,7 @@ export default function ResultsCard({ result, userData, onReset }: ResultsCardPr
                                     dataKey="percentage" 
                                     position="right" 
                                     formatter={(value: number) => `${value.toFixed(1)}%`}
-                                    fill="#0F172A"
+                                    fill="#FFFFFF"
                                     fontWeight="bold"
                                 />
                             </Bar>
@@ -179,7 +184,7 @@ export default function ResultsCard({ result, userData, onReset }: ResultsCardPr
         </div>
 
         <div className="space-y-4">
-            <h3 className="text-xl font-semibold text-center text-foreground">Distribuição Percentual</h3>
+            <h3 className="text-xl font-semibold text-center text-card-foreground">Distribuição Percentual</h3>
             <TooltipProvider>
               <div className="flex w-full justify-center items-end gap-8 pt-4">
                   {(Object.keys(sphereDetails) as SphereName[]).map((sphere) => {

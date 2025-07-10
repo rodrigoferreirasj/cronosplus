@@ -84,11 +84,13 @@ export default function TimeTriadAssessment() {
       answers: [],
     },
   });
-
+  
+  // This effect runs once on component mount on the client side.
   useEffect(() => {
     setIsClient(true);
   }, []);
 
+  // This effect runs only on the client, after isClient is set to true.
   useEffect(() => {
     if (!isClient) return;
 
@@ -180,9 +182,10 @@ export default function TimeTriadAssessment() {
     setResult(null);
     setUserData(null);
     setCurrentQuestionIndex(0);
+    // Setting step to loading will show the loader, and then useEffect will re-run
     setStep('loading'); 
     
-    // Re-trigger useEffect to re-shuffle and reset
+    // This will trigger the useEffect to re-initialize the state
     setIsClient(false);
     setTimeout(() => setIsClient(true), 0);
   };
@@ -221,24 +224,26 @@ export default function TimeTriadAssessment() {
   const renderLoader = () => (
     <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
         <Loader className="h-16 w-16 animate-spin text-primary" />
-        <p className="text-xl text-foreground">Carregando...</p>
+        <p className="text-xl text-card-foreground">Carregando...</p>
     </div>
   );
 
-  if (!isClient || (step === 'loading' && !result)) {
-    return renderLoader();
+  if (!isClient || step === 'loading') {
+    return (
+        <Card className="w-full shadow-lg rounded-lg bg-card text-card-foreground">
+            {renderLoader()}
+        </Card>
+    );
   }
 
   const renderContent = () => {
     switch(step) {
-      case 'loading':
-        return renderLoader();
       case 'welcome':
         return (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
              <CardHeader>
-              <CardTitle className="text-2xl sm:text-3xl">Bem-vindo(a) ao Teste da Tríade do Tempo</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-2xl sm:text-3xl text-card-foreground">Bem-vindo(a) ao Teste da Tríade do Tempo</CardTitle>
+              <CardDescription className="text-card-foreground/80">
                 Vamos descobrir como você utiliza seu tempo. Para cada frase a seguir, avalie com que frequência ela descreve seu comportamento.
               </CardDescription>
             </CardHeader>
@@ -278,8 +283,8 @@ export default function TimeTriadAssessment() {
                 <Form {...form}>
                     <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
                         <CardHeader>
-                            <CardTitle className="text-2xl">Informações de Contato</CardTitle>
-                            <CardDescription>
+                            <CardTitle className="text-2xl text-card-foreground">Informações de Contato</CardTitle>
+                            <CardDescription className="text-card-foreground/80">
                                 Por favor, preencha seus dados para continuar.
                             </CardDescription>
                         </CardHeader>
@@ -346,7 +351,7 @@ export default function TimeTriadAssessment() {
               <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
                 <CardHeader>
                     <Progress value={(currentQuestionIndex / totalQuestions) * 100} className="w-full" />
-                    <CardTitle className="text-2xl pt-4">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
+                    <CardTitle className="text-2xl pt-4 text-card-foreground">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
                 </CardHeader>
                 <CardContent className="min-h-[200px]">
                   <AnimatePresence mode="wait">
@@ -362,7 +367,7 @@ export default function TimeTriadAssessment() {
                               name={`answers.${currentQuestionIndex}`}
                               render={({ field }) => (
                                   <FormItem className="space-y-6">
-                                      <FormLabel className="text-xl font-semibold text-center block">{currentQuestion?.text}</FormLabel>
+                                      <FormLabel className="text-xl font-semibold text-center block text-card-foreground">{currentQuestion?.text}</FormLabel>
                                       <FormControl>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 pt-4">
                                             {scale.map(item => (
@@ -401,18 +406,19 @@ export default function TimeTriadAssessment() {
       case 'results':
         return result && userData ? <ResultsCard result={result} userData={userData} onReset={handleReset} /> : renderLoader();
       default:
-        return renderLoader();
+        return null;
     }
   }
 
   const getCardClasses = () => {
-    if (!isClient || step === 'loading') return 'bg-transparent shadow-none';
-    if (step === 'results') return 'bg-transparent shadow-none';
-    return 'shadow-lg rounded-lg';
+     if (step === 'results') {
+      return 'bg-card shadow-lg rounded-lg';
+    }
+    return 'shadow-lg rounded-lg bg-card text-card-foreground';
   };
   
   return (
-    <Card className={cn("w-full border-none transition-colors duration-300", getCardClasses())}>
+    <Card className={cn("w-full transition-colors duration-300", getCardClasses())}>
        <AnimatePresence mode="wait">
           <motion.div
             key={step}
