@@ -85,12 +85,10 @@ export default function TimeTriadAssessment() {
     },
   });
   
-  // This effect runs once on component mount on the client side.
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  // This effect runs only on the client, after isClient is set to true.
   useEffect(() => {
     if (!isClient) return;
 
@@ -120,7 +118,6 @@ export default function TimeTriadAssessment() {
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
-    // Fisher-Yates shuffle - Only run on client
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -182,23 +179,31 @@ export default function TimeTriadAssessment() {
     setResult(null);
     setUserData(null);
     setCurrentQuestionIndex(0);
-    setStep('loading'); 
-    
-    // This will trigger the useEffect to re-initialize the state
-    setIsClient(false);
-    setTimeout(() => setIsClient(true), 0);
+    // Re-shuffle questions and reset form state by re-triggering the effect
+    const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
+    const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
+    const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
+    const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
+    for (let i = combined.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [combined[i], combined[j]] = [combined[j], combined[i]];
+    }
+    setAllQuestions(combined);
+    form.reset({
+      firstName: '',
+      lastName: '',
+      company: '',
+      role: '',
+      email: '',
+      whatsapp: '',
+      answers: new Array(combined.length).fill(''),
+    });
+    setStep('welcome');
   };
 
   const handleNext = async () => {
-    // If it's the last question, just submit.
-    if (currentQuestionIndex >= totalQuestions - 1) {
-      await form.handleSubmit(onSubmit)();
-      return;
-    }
-
-    // Otherwise, trigger validation and move to the next question.
     const isAnswered = await form.trigger(`answers.${currentQuestionIndex}`);
-    if (isAnswered) {
+    if (isAnswered && currentQuestionIndex < totalQuestions - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
     }
   };
@@ -211,10 +216,12 @@ export default function TimeTriadAssessment() {
   }
 
   const handleAnswer = (value: string) => {
-    form.setValue(`answers.${currentQuestionIndex}`, value);
-    setTimeout(() => {
-      handleNext();
-    }, 200);
+    form.setValue(`answers.${currentQuestionIndex}`, value, { shouldValidate: true });
+    if (currentQuestionIndex < totalQuestions - 1) {
+        setTimeout(() => {
+            setCurrentQuestionIndex(prev => prev + 1);
+        }, 200);
+    }
   };
   
   const handleBack = () => {
@@ -231,8 +238,8 @@ export default function TimeTriadAssessment() {
   );
 
   const renderContent = () => {
-    if (step === 'loading' || !isClient) {
-        return renderLoader();
+    if (!isClient || (step === 'questions' && allQuestions.length === 0)) {
+      return renderLoader();
     }
     
     switch(step) {
@@ -279,7 +286,7 @@ export default function TimeTriadAssessment() {
         return (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
                 <Form {...form}>
-                    <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
+                    <form onSubmit={(e) => {e.preventDefault(); handleUserInfoSubmit();}} className="space-y-8">
                         <CardHeader>
                             <CardTitle className="text-2xl text-card-foreground">Informações de Contato</CardTitle>
                             <CardDescription className="text-card-foreground/80">
@@ -323,7 +330,7 @@ export default function TimeTriadAssessment() {
                             />
                         </CardContent>
                         <CardFooter className="flex justify-end">
-                            <Button type="button" onClick={handleUserInfoSubmit} size="lg">
+                            <Button type="submit" size="lg">
                                 Iniciar Teste <ArrowRight className="ml-2" />
                             </Button>
                         </CardFooter>
@@ -342,13 +349,14 @@ export default function TimeTriadAssessment() {
         
         const currentQuestion = allQuestions[currentQuestionIndex];
         const currentAnswer = form.watch(`answers.${currentQuestionIndex}`);
+        const isLastQuestion = currentQuestionIndex === totalQuestions - 1;
 
         return (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <Form {...form}>
-              <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 <CardHeader>
-                    <Progress value={(currentQuestionIndex / totalQuestions) * 100} className="w-full" />
+                    <Progress value={((currentQuestionIndex + 1) / totalQuestions) * 100} className="w-full" />
                     <CardTitle className="text-2xl pt-4 text-card-foreground">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
                 </CardHeader>
                 <CardContent className="min-h-[200px]">
@@ -389,13 +397,19 @@ export default function TimeTriadAssessment() {
                   </AnimatePresence>
                 </CardContent>
                 <CardFooter className="flex justify-between">
-                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0} style={{ color: '#0f172a' }}>
+                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0} className="text-foreground">
                         <ArrowLeft className="mr-2" /> Voltar
                     </Button>
-                    <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
-                        {currentQuestionIndex === totalQuestions - 1 ? 'Finalizar' : 'Próxima'}
-                        {currentQuestionIndex < totalQuestions - 1 && <ArrowRight className="ml-2" />}
-                    </Button>
+                    
+                    {isLastQuestion ? (
+                        <Button type="submit" disabled={!currentAnswer}>
+                            Finalizar
+                        </Button>
+                    ) : (
+                        <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
+                            Próxima <ArrowRight className="ml-2" />
+                        </Button>
+                    )}
                 </CardFooter>
               </form>
             </Form>
@@ -404,7 +418,7 @@ export default function TimeTriadAssessment() {
       case 'results':
         return result && userData ? <ResultsCard result={result} userData={userData} onReset={handleReset} /> : renderLoader();
       default:
-        return null;
+        return renderLoader();
     }
   }
 
@@ -431,3 +445,5 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
+
+    
