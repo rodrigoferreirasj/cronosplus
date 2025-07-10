@@ -166,15 +166,17 @@ export default function TimeTriadAssessment() {
     }
   };
   
+  const renderLoader = () => (
+    <Card className="w-full border-none bg-[#322E46] text-white">
+        <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+            <Loader className="h-16 w-16 animate-spin text-primary" />
+            <p className="text-xl text-white">Carregando...</p>
+        </div>
+    </Card>
+  );
+  
   if (!isClient) {
-    return (
-        <Card className="w-full border-none bg-[#322E46] text-white">
-            <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-                <Loader className="h-16 w-16 animate-spin text-primary" />
-                <p className="text-xl text-white">Carregando...</p>
-            </div>
-        </Card>
-    );
+    return renderLoader();
   }
 
   const renderContent = () => {
@@ -292,12 +294,7 @@ export default function TimeTriadAssessment() {
         return result ? <ResultsCard result={result} onReset={handleReset} /> : null;
       case 'loading':
       default:
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-                <Loader className="h-16 w-16 animate-spin text-primary" />
-                <p className="text-xl text-white">Carregando...</p>
-            </div>
-        );
+        return renderLoader();
     }
   }
 
