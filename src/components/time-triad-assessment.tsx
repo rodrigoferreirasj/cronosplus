@@ -85,6 +85,7 @@ export default function TimeTriadAssessment() {
     
     setAllQuestions(combined);
     form.reset({ answers: new Array(combined.length).fill('') });
+    setStep('welcome');
     setIsReady(true);
   }, [form]);
 
@@ -123,22 +124,9 @@ export default function TimeTriadAssessment() {
     Cookies.remove(COOKIE_NAME);
     setResult(null);
     setCurrentQuestionIndex(0);
-    setAllQuestions([]);
+    // Setting isReady to false will re-trigger the loading state
+    // and then the useEffect will re-initialize everything.
     setIsReady(false);
-    setStep('welcome');
-    
-    // Re-trigger useEffect to shuffle questions again
-    const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
-    const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
-    const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
-    const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
-    for (let i = combined.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [combined[i], combined[j]] = [combined[j], combined[i]];
-    }
-    setAllQuestions(combined);
-    form.reset({ answers: new Array(combined.length).fill('') });
-    setIsReady(true);
   };
 
   const handleNext = async () => {
@@ -327,3 +315,5 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
+
+  
