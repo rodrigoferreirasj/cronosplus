@@ -39,6 +39,7 @@ export default function TimeTriadAssessment() {
   const [result, setResult] = useState<TimeTriadOutput | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [allQuestions, setAllQuestions] = useState<ShuffledQuestion[]>([]);
+  const [isClient, setIsClient] = useState(false);
 
   const { toast } = useToast();
 
@@ -51,13 +52,17 @@ export default function TimeTriadAssessment() {
     },
   });
 
+   useEffect(() => {
+    setIsClient(true);
+  }, []);
+
   useEffect(() => {
-    // This effect runs only on the client after hydration
+    if (!isClient) return;
+
     const savedResult = Cookies.get(COOKIE_NAME);
     if (savedResult) {
       try {
         const parsedResult = JSON.parse(savedResult);
-        // A simple validation to check if the cookie data is what we expect
         if (parsedResult.dominantSphere) {
           setResult(parsedResult);
           setStep('results');
@@ -69,7 +74,6 @@ export default function TimeTriadAssessment() {
       }
     }
 
-    // If no saved results, shuffle questions and go to welcome screen
     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
@@ -86,7 +90,7 @@ export default function TimeTriadAssessment() {
     form.reset({ answers: new Array(combined.length).fill('') });
     setStep('welcome');
 
-  }, [form]);
+  }, [isClient, form]);
 
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
@@ -108,7 +112,6 @@ export default function TimeTriadAssessment() {
     if (response.success) {
       setResult(response.data);
       setStep('results');
-      // Store a simplified version of the result, without the AI analysis
       const resultToStore: TimeTriadOutput = {
           importanceScore: response.data.importanceScore,
           urgencyScore: response.data.urgencyScore,
@@ -130,12 +133,9 @@ export default function TimeTriadAssessment() {
     Cookies.remove(COOKIE_NAME);
     setResult(null);
     setCurrentQuestionIndex(0);
-    setStep('loading'); // Show loading while re-initializing
+    setStep('loading'); 
 
-    // Re-run initialization logic by triggering the effect again
-    // A simple way is to just reload or re-trigger the state that useEffect depends on
-    // In this case, we can just re-run the shuffle and set to welcome
-     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
+    const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
@@ -182,6 +182,10 @@ export default function TimeTriadAssessment() {
   );
 
   const renderContent = () => {
+    if (!isClient || step === 'loading') {
+      return renderLoader();
+    }
+    
     switch(step) {
       case 'welcome':
         return (
@@ -280,7 +284,7 @@ export default function TimeTriadAssessment() {
                   </AnimatePresence>
                 </CardContent>
                 <CardFooter className="flex justify-between">
-                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0}>
+                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0} style={{ color: '#0F172A' }}>
                         <ArrowLeft className="mr-2" /> Voltar
                     </Button>
                     <span className="text-sm text-gray-400 hidden sm:block">Pressione Enter ou clique para avançar</span>
@@ -294,7 +298,6 @@ export default function TimeTriadAssessment() {
         );
       case 'results':
         return result ? <ResultsCard result={result} onReset={handleReset} /> : renderLoader();
-      case 'loading':
       default:
         return renderLoader();
     }
@@ -303,7 +306,7 @@ export default function TimeTriadAssessment() {
   return (
     <Card className={cn(
       "w-full border-none transition-colors duration-300",
-       step === 'results' ? 'bg-transparent' : 'bg-[#322E46] text-white sm:shadow-lg sm:rounded-lg'
+       (step === 'results' || step === 'loading' || !isClient) ? 'bg-transparent' : 'bg-[#322E46] text-white sm:shadow-lg sm:rounded-lg'
     )}>
       <AnimatePresence mode="wait">
         <motion.div
@@ -319,3 +322,5 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
+
+    
