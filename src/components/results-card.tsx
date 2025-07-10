@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState, useEffect } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from 'recharts';
 import { Gem, AlarmClock, Wind, RefreshCw, Printer, User, Building, Briefcase, Mail, Phone } from 'lucide-react';
 import type { TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
@@ -52,7 +53,6 @@ const TextRenderer = ({ text, isDominant }: { text: string; isDominant?: boolean
         {text.split('\n').map((paragraph, index) => {
             if (!paragraph.trim()) return null;
             
-            // Handle horizontal rule
             if (paragraph.trim() === '⸻') {
                 return <hr key={index} className="my-4 border-slate-200" />;
             }
@@ -79,6 +79,13 @@ const TextRenderer = ({ text, isDominant }: { text: string; isDominant?: boolean
 
 
 export default function ResultsCard({ result, userData, onReset }: ResultsCardProps) {
+  const [handlePrint, setHandlePrint] = useState(() => () => {});
+
+  useEffect(() => {
+    // This ensures window.print is only called on the client side
+    setHandlePrint(() => () => window.print());
+  }, []);
+
   const totalScore = result.importanceScore + result.urgencyScore + result.circumstantialScore;
 
   const percentages = {
@@ -99,10 +106,6 @@ export default function ResultsCard({ result, userData, onReset }: ResultsCardPr
   
   const dominantText = dominantAnalysis[dominantSphereKey];
   const otherSpheres = (Object.keys(sphereDetails) as SphereName[]).filter(s => s !== dominantSphereKey);
-
-  const handlePrint = () => {
-    window.print();
-  };
   
   return (
     <Card className="text-card-foreground print:shadow-none print:border-none bg-card">
@@ -162,7 +165,7 @@ export default function ResultsCard({ result, userData, onReset }: ResultsCardPr
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }} layout="vertical">
                             <CartesianGrid horizontal={false} stroke="rgba(255, 255, 255, 0.1)" />
-                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={90} stroke="white"/>
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} width={90} stroke="#0F172A"/>
                             <XAxis type="number" hide />
                             <ChartTooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} content={<ChartTooltipContent className="bg-white border-gray-300 text-gray-800" />} />
                             <Bar dataKey="score" radius={8}>
@@ -173,7 +176,7 @@ export default function ResultsCard({ result, userData, onReset }: ResultsCardPr
                                     dataKey="percentage" 
                                     position="right" 
                                     formatter={(value: number) => `${value.toFixed(1)}%`}
-                                    fill="#FFFFFF"
+                                    fill="#0F172A"
                                     fontWeight="bold"
                                 />
                             </Bar>
