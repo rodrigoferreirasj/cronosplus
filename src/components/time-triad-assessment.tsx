@@ -190,13 +190,16 @@ export default function TimeTriadAssessment() {
   };
 
   const handleNext = async () => {
+    // If it's the last question, just submit.
+    if (currentQuestionIndex >= totalQuestions - 1) {
+      await form.handleSubmit(onSubmit)();
+      return;
+    }
+
+    // Otherwise, trigger validation and move to the next question.
     const isAnswered = await form.trigger(`answers.${currentQuestionIndex}`);
     if (isAnswered) {
-      if (currentQuestionIndex < totalQuestions - 1) {
-        setCurrentQuestionIndex(prev => prev + 1);
-      } else {
-        await form.handleSubmit(onSubmit)();
-      }
+      setCurrentQuestionIndex(prev => prev + 1);
     }
   };
 
