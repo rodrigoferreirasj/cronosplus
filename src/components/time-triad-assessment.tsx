@@ -9,7 +9,6 @@ import { Gem, AlarmClock, Wind, Loader, ArrowRight, ArrowLeft } from 'lucide-rea
 import { motion, AnimatePresence } from 'framer-motion';
 import Cookies from 'js-cookie';
 
-
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -36,6 +35,7 @@ type AssessmentStep = 'loading' | 'welcome' | 'questions' | 'results';
 const COOKIE_NAME = 'cronos-plus-results';
 
 export default function TimeTriadAssessment() {
+  const [isClient, setIsClient] = useState(false);
   const [step, setStep] = useState<AssessmentStep>('loading');
   const [result, setResult] = useState<TimeTriadOutput | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -53,31 +53,33 @@ export default function TimeTriadAssessment() {
   });
 
   useEffect(() => {
-    // This logic now only runs on the client, preventing hydration errors.
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isClient) return;
+
     const savedResult = Cookies.get(COOKIE_NAME);
     if (savedResult) {
       try {
         const parsedResult = JSON.parse(savedResult);
-        // Basic validation to ensure the parsed cookie is valid
         if (parsedResult.analysis && parsedResult.dominantSphere) {
           setResult(parsedResult);
           setStep('results');
-          return; // Exit early if results are found
+          return;
         }
       } catch (error) {
         console.error("Failed to parse results from cookie", error);
-        Cookies.remove(COOKIE_NAME); // Clear invalid cookie
+        Cookies.remove(COOKIE_NAME);
       }
     }
 
-    // If no valid cookie, proceed to set up the questions.
     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
-    // Fisher-Yates shuffle algorithm to run only client-side
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -85,9 +87,9 @@ export default function TimeTriadAssessment() {
     
     setAllQuestions(combined);
     form.reset({ answers: new Array(combined.length).fill('') });
-    setStep('welcome'); // Move to welcome step after setup
+    setStep('welcome');
 
-  }, [form]);
+  }, [isClient, form]);
 
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
@@ -122,34 +124,23 @@ export default function TimeTriadAssessment() {
 
   const handleReset = () => {
     Cookies.remove(COOKIE_NAME);
-    // Resetting state and triggering useEffect to re-initialize
-    setStep('loading'); 
     setResult(null);
     setCurrentQuestionIndex(0);
-    // Let useEffect handle the re-shuffling and state transition
-    const event = new Event('reset');
-    window.dispatchEvent(event);
-  };
-  
-  useEffect(() => {
-    const reinitialize = () => {
-        // This function will be called on reset, re-running the setup logic
-        const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
-        const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
-        const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
-        const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
-        for (let i = combined.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [combined[i], combined[j]] = [combined[j], combined[i]];
-        }
-        setAllQuestions(combined);
-        form.reset({ answers: new Array(combined.length).fill('') });
-        setStep('welcome');
-    };
+    setStep('loading'); // Show loading while re-initializing
 
-    window.addEventListener('reset', reinitialize);
-    return () => window.removeEventListener('reset', reinitialize);
-  }, [form]);
+    // Re-run initialization logic
+    const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
+    const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
+    const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
+    const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
+    for (let i = combined.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [combined[i], combined[j]] = [combined[j], combined[i]];
+    }
+    setAllQuestions(combined);
+    form.reset({ answers: new Array(combined.length).fill('') });
+    setStep('welcome');
+  };
 
   const handleNext = async () => {
     const isAnswered = await form.trigger(`answers.${currentQuestionIndex}`);
@@ -175,6 +166,17 @@ export default function TimeTriadAssessment() {
     }
   };
   
+  if (!isClient) {
+    return (
+        <Card className="w-full border-none bg-[#322E46] text-white">
+            <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+                <Loader className="h-16 w-16 animate-spin text-primary" />
+                <p className="text-xl text-white">Carregando...</p>
+            </div>
+        </Card>
+    );
+  }
+
   const renderContent = () => {
     switch(step) {
       case 'welcome':
