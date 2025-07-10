@@ -1,3 +1,4 @@
+
 // src/ai/flows/time-triad-analyzer.ts
 'use server';
 
@@ -13,9 +14,9 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const TimeTriadInputSchema = z.object({
-  importanceResponses: z.array(z.number().min(1).max(5)).length(12).describe('An array of 12 numbers, each representing the user response (1-5) to the Importance questions.'),
-  urgencyResponses: z.array(z.number().min(1).max(5)).length(13).describe('An array of 13 numbers, each representing the user response (1-5) to the Urgency questions.'),
-  circumstantialResponses: z.array(z.number().min(1).max(5)).length(14).describe('An array of 14 numbers, each representing the user response (1-5) to the Circumstantial questions.'),
+  importanceResponses: z.array(z.number().min(0).max(5)).describe('An array of numbers, each representing the user response (1-5) to the Importance questions.'),
+  urgencyResponses: z.array(z.number().min(0).max(5)).describe('An array of numbers, each representing the user response (1-5) to the Urgency questions.'),
+  circumstantialResponses: z.array(z.number().min(0).max(5)).describe('An array of numbers, each representing the user response (1-5) to the Circumstantial questions.'),
 });
 export type TimeTriadInput = z.infer<typeof TimeTriadInputSchema>;
 
