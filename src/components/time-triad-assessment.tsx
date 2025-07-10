@@ -54,6 +54,7 @@ export default function TimeTriadAssessment() {
   });
 
   useEffect(() => {
+    // This logic now only runs on the client, preventing hydration errors.
     const savedResult = Cookies.get(COOKIE_NAME);
     if (savedResult) {
       try {
@@ -76,6 +77,7 @@ export default function TimeTriadAssessment() {
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
+    // Fisher-Yates shuffle algorithm
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -84,7 +86,7 @@ export default function TimeTriadAssessment() {
     setAllQuestions(combined);
     form.reset({ answers: new Array(combined.length).fill('') });
     setIsReady(true);
-  }, []);
+  }, [form]);
 
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
@@ -124,7 +126,8 @@ export default function TimeTriadAssessment() {
     setAllQuestions([]);
     setIsReady(false);
     setStep('welcome');
-    // We need to re-trigger the useEffect to shuffle questions again
+    
+    // Re-trigger useEffect to shuffle questions again
     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
@@ -307,7 +310,7 @@ export default function TimeTriadAssessment() {
 
   return (
     <Card className={cn(
-      "w-full border-none",
+      "w-full border-none transition-colors duration-300",
       step === 'results' ? 'bg-transparent' : 'bg-[#322E46] text-white'
     )}>
       <AnimatePresence mode="wait">
@@ -324,5 +327,3 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
-
-    
