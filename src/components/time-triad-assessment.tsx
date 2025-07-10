@@ -179,7 +179,6 @@ export default function TimeTriadAssessment() {
     setResult(null);
     setUserData(null);
     setCurrentQuestionIndex(0);
-    // Re-shuffle questions and reset form state by re-triggering the effect
     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
@@ -201,19 +200,20 @@ export default function TimeTriadAssessment() {
     setStep('welcome');
   };
   
+  const triggerSubmit = async () => {
+    await form.handleSubmit(onSubmit)();
+  };
+
   const handleAnswer = (value: string) => {
     form.setValue(`answers.${currentQuestionIndex}`, value, { shouldValidate: true });
     
-    if (currentQuestionIndex < totalQuestions - 1) {
-        setTimeout(() => {
+    setTimeout(() => {
+        if (currentQuestionIndex < totalQuestions - 1) {
             setCurrentQuestionIndex(prev => prev + 1);
-        }, 200);
-    } else {
-        // Last question, submit the form
-        setTimeout(() => {
-          form.handleSubmit(onSubmit)();
-        }, 200);
-    }
+        } else {
+            triggerSubmit();
+        }
+    }, 200);
   };
 
   const handleNext = async () => {
@@ -259,21 +259,21 @@ export default function TimeTriadAssessment() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-left">
-               <div className="flex items-start gap-4 p-4 bg-background rounded-lg border border-border">
+               <div className="flex items-start gap-4 p-4 bg-white rounded-lg border border-border">
                 <Gem className="h-8 w-8 text-green-400 mt-1 flex-shrink-0" />
                 <div>
                   <h3 className="font-semibold text-foreground">Importância</h3>
                   <p className="text-sm text-foreground/80">Atividades que trazem resultados significativos a longo prazo e estão alinhadas com suas metas e valores.</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-background rounded-lg border border-border">
+               <div className="flex items-start gap-4 p-4 bg-white rounded-lg border border-border">
                 <AlarmClock className="h-8 w-8 text-red-400 mt-1 flex-shrink-0" />
                 <div>
                   <h3 className="font-semibold text-foreground">Urgência</h3>
                   <p className="text-sm text-foreground/80">Atividades com prazo iminente, que geram estresse e a sensação de estar sempre "apagando incêndios".</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-background rounded-lg border border-border">
+               <div className="flex items-start gap-4 p-4 bg-white rounded-lg border border-border">
                 <Wind className="h-8 w-8 text-orange-400 mt-1 flex-shrink-0" />
                 <div>
                   <h3 className="font-semibold text-foreground">Circunstancial</h3>
@@ -355,6 +355,7 @@ export default function TimeTriadAssessment() {
         
         const currentQuestion = allQuestions[currentQuestionIndex];
         const currentAnswer = form.watch(`answers.${currentQuestionIndex}`);
+        const isLastQuestion = currentQuestionIndex === totalQuestions - 1;
 
         return (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -406,9 +407,11 @@ export default function TimeTriadAssessment() {
                         <ArrowLeft className="mr-2" /> Voltar
                     </Button>
                     
-                    <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
-                        Próxima <ArrowRight className="ml-2" />
-                    </Button>
+                    {!isLastQuestion && (
+                      <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
+                          Próxima <ArrowRight className="ml-2" />
+                      </Button>
+                    )}
                 </CardFooter>
               </form>
             </Form>
@@ -444,3 +447,5 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
+
+    
