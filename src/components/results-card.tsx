@@ -1,7 +1,6 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from 'recharts';
 import { Gem, AlarmClock, Wind, RefreshCw, Printer, User, Building, Briefcase, Mail, Phone } from 'lucide-react';
 import type { TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
@@ -79,13 +78,6 @@ const TextRenderer = ({ text, isDominant }: { text: string; isDominant?: boolean
 
 
 export default function ResultsCard({ result, userData, onReset }: ResultsCardProps) {
-  const [handlePrint, setHandlePrint] = useState(() => () => {});
-
-  useEffect(() => {
-    // This ensures window.print is only called on the client side
-    setHandlePrint(() => () => window.print());
-  }, []);
-
   const totalScore = result.importanceScore + result.urgencyScore + result.circumstantialScore;
 
   const percentages = {
@@ -233,10 +225,7 @@ export default function ResultsCard({ result, userData, onReset }: ResultsCardPr
             <RefreshCw className="mr-2 h-4 w-4" />
             Fazer o teste novamente
         </Button>
-        <Button onClick={handlePrint}>
-            <Printer className="mr-2 h-4 w-4" />
-            Imprimir
-        </Button>
+        <p className="text-sm text-primary font-medium">Pressione CTRL+P para imprimir essa página!</p>
       </CardFooter>
     </Card>
   );
