@@ -2,7 +2,7 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from 'recharts';
-import { Gem, AlarmClock, Wind, RefreshCw } from 'lucide-react';
+import { Gem, AlarmClock, Wind, RefreshCw, Printer } from 'lucide-react';
 import type { TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -44,29 +44,29 @@ const sphereDetails = {
 
 type SphereName = keyof typeof sphereDetails;
 
-const TextRenderer = ({ text }: { text: string }) => {
+const TextRenderer = ({ text, isDominant }: { text: string; isDominant?: boolean }) => {
     return (
-        <>
-            {text.split('\n').map((paragraph, index) => {
-                if (!paragraph.trim()) return null;
+      <div className={cn("p-4 sm:p-6 bg-slate-50 rounded-lg border border-slate-200 prose prose-sm max-w-none text-slate-800 prose-p:text-slate-700 space-y-3", isDominant && "ring-2 ring-primary")}>
+        {text.split('\n').map((paragraph, index) => {
+            if (!paragraph.trim()) return null;
 
-                if (paragraph.startsWith('### **')) {
-                    const content = paragraph.replace(/### \*\*/g, '').replace(/\*\*/g, '');
-                    return <h3 key={index} className="text-lg font-semibold mt-4 mb-2">{content}</h3>;
-                }
-                
-                if (paragraph.startsWith('### ')) {
-                    const content = paragraph.replace(/### /g, '');
-                    return <h3 key={index} className="text-base font-semibold mt-3 mb-1">{content}</h3>;
-                }
+            if (paragraph.startsWith('### **')) {
+                const content = paragraph.replace(/### \*\*/g, '').replace(/\*\*/g, '');
+                return <h3 key={index} className="text-lg font-semibold mt-4 mb-2 text-primary">{content}</h3>;
+            }
+            
+            if (paragraph.startsWith('### ')) {
+                const content = paragraph.replace(/### /g, '');
+                return <h3 key={index} className="text-base font-semibold mt-3 mb-1 text-foreground">{content}</h3>;
+            }
 
-                if (paragraph.startsWith('**✔️')) {
-                     return <p key={index} className="font-semibold">{paragraph.replace(/\*\*/g, '')}</p>;
-                }
+            if (paragraph.startsWith('**✔️')) {
+                 return <p key={index} className="font-semibold text-foreground">{paragraph.replace(/\*\*/g, '')}</p>;
+            }
 
-                return <p key={index}>{paragraph}</p>;
-            })}
-        </>
+            return <p key={index} className="text-sm">{paragraph}</p>;
+        })}
+      </div>
     );
 };
 
@@ -92,9 +92,13 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
   
   const dominantText = dominantAnalysis[dominantSphereKey];
   const otherSpheres = (Object.keys(sphereDetails) as SphereName[]).filter(s => s !== dominantSphereKey);
+
+  const handlePrint = () => {
+    window.print();
+  };
   
   return (
-    <Card className="bg-white text-card-foreground">
+    <Card className="bg-white text-card-foreground print:shadow-none print:border-none">
       <CardHeader>
         <CardTitle className="text-2xl text-foreground">Seus Resultados</CardTitle>
         <CardDescription className="text-muted-foreground">Veja como seu tempo está distribuído pelas três esferas.</CardDescription>
@@ -131,7 +135,7 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
                                     dataKey="percentage" 
                                     position="right" 
                                     formatter={(value: number) => `${value.toFixed(1)}%`}
-                                    fill="black"
+                                    fill="#0F172A"
                                     fontWeight="bold"
                                 />
                             </Bar>
@@ -173,27 +177,24 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
             </TooltipProvider>
         </div>
         
-        <div className="space-y-4">
-            <div className="p-6 bg-slate-50 rounded-lg border border-slate-200 prose prose-sm max-w-none text-slate-800 prose-p:text-slate-700 space-y-4">
-                <TextRenderer text={introText} />
-                <hr/>
-                <TextRenderer text={dominantText} />
-                <hr/>
-                {otherSpheres.map(sphere => (
-                  <div key={sphere}>
-                    <TextRenderer text={sphereDefinitions[sphere]} />
-                    <hr/>
-                  </div>
-                ))}
-                <TextRenderer text={conclusionText} />
-            </div>
+        <div className="space-y-6">
+            <TextRenderer text={introText} />
+            <TextRenderer text={dominantText} isDominant />
+            {otherSpheres.map(sphere => (
+              <TextRenderer key={sphere} text={sphereDefinitions[sphere]} />
+            ))}
+            <TextRenderer text={conclusionText} />
         </div>
 
       </CardContent>
-      <CardFooter className="border-t border-slate-200 pt-6">
-        <Button onClick={onReset} variant="outline">
+      <CardFooter className="border-t border-slate-200 pt-6 flex justify-between print:hidden">
+        <Button onClick={onReset} variant="outline" style={{ color: 'hsl(var(--foreground))' }}>
             <RefreshCw className="mr-2 h-4 w-4" />
             Fazer o teste novamente
+        </Button>
+        <Button onClick={handlePrint}>
+            <Printer className="mr-2 h-4 w-4" />
+            Imprimir
         </Button>
       </CardFooter>
     </Card>

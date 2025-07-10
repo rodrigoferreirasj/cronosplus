@@ -10,7 +10,6 @@ O modelo da Tríade do Tempo divide suas atividades em três esferas fundamentai
 export const dominantAnalysis = {
   Urgência: `
 ### **✅ 1️⃣ Resultado: Urgência Predominante**
-
 ⏰ Você está com alto índice de Urgência
 
 Isso significa que hoje você dedica grande parte do seu tempo a resolver tarefas que exigem ação imediata — prazos apertados, crises, interrupções, imprevistos.
@@ -23,13 +22,9 @@ Essas atividades muitas vezes não podem ser ignoradas, mas quando ocupam espaç
 ➡️ Planejamento fica comprometido, e a qualidade do trabalho pode cair.
 ➡️ As tarefas circunstanciais até diminuem (afinal, você não tem tempo nem para distrações), mas isso não significa equilíbrio — é um ciclo de reatividade.
 
-⸻
-
 ### **💥 Como isso afeta as outras esferas:**
-✅ Importante: perde prioridade — você não investe em planejamento, aprendizado, estratégia.
-✅ Circunstancial: até diminui, mas sem ganho real — você vive reagindo e não sobra tempo para filtrar ou eliminar o desnecessário.
-
-⸻
+**✔️ Importante:** perde prioridade — você não investe em planejamento, aprendizado, estratégia.
+**✔️ Circunstancial:** até diminui, mas sem ganho real — você vive reagindo e não sobra tempo para filtrar ou eliminar o desnecessário.
 
 ### **✨ Dicas para reduzir a Urgência:**
 ✅ Planeje o dia antes de começar — mesmo 10 minutos já ajudam.
@@ -39,14 +34,11 @@ Essas atividades muitas vezes não podem ser ignoradas, mas quando ocupam espaç
 ✅ Use a Matriz de Eisenhower: diferencie urgente e importante com clareza.
 ✅ Mantenha listas de tarefas priorizadas para não esquecer o que importa.
 
-⸻
-
 ### **💡 Lembre-se:**
 Dominar a urgência não significa eliminá-la totalmente — algumas coisas sempre serão urgentes. Mas ao reduzir o volume delas, você recupera tempo para investir no que realmente constrói o futuro que você quer.
 `,
   Importância: `
 ### **✅ 2️⃣ Resultado: Importância Predominante**
-
 🌟 Seu resultado mostra alto índice de Importância
 
 Parabéns! Isso indica que você já dedica boa parte do seu tempo a tarefas estratégicas, relevantes e que constroem resultados sólidos: planejamento, aprendizado, relacionamentos importantes, saúde, desenvolvimento.
@@ -59,13 +51,9 @@ Esse é o quadrante mais valioso da gestão do tempo — investir aqui reduz cri
 ➡️ Senso de propósito e realização.
 ➡️ Melhor qualidade de vida e menos estresse.
 
-⸻
-
 ### **💥 Como isso se relaciona com as outras esferas:**
-✅ Urgente: tende a ficar sob controle — menos crises inesperadas.
-✅ Circunstancial: pode aparecer se você não estiver atento. Quanto mais tempo livre você cria ao organizar bem, mais fácil cair em distrações se não tiver disciplina.
-
-⸻
+**✔️ Urgente:** tende a ficar sob controle — menos crises inesperadas.
+**✔️ Circunstancial:** pode aparecer se você não estiver atento. Quanto mais tempo livre você cria ao organizar bem, mais fácil cair em distrações se não tiver disciplina.
 
 ### **✨ Dicas para fortalecer o Importante e equilibrar:**
 ✅ Continue reservando tempo para planejar — semanal e diariamente.
@@ -75,14 +63,11 @@ Esse é o quadrante mais valioso da gestão do tempo — investir aqui reduz cri
 ✅ Cuidado com excesso de reuniões — garanta que são produtivas.
 ✅ Reserve pausas e cuide da saúde — não se sobrecarregue.
 
-⸻
-
 ### **💡 Em resumo:**
 Ter o importante como área forte é ótimo — mas exige vigilância constante. Lembre-se de proteger seu tempo das distrações e de revisar prioridades para manter o foco no que realmente gera resultado.
 `,
   Circunstancial: `
 ### **✅ 3️⃣ Resultado: Circunstancial Predominante**
-
 🌀 Seu resultado mostra alto índice Circunstancial
 
 Isso indica que uma parte significativa do seu tempo está sendo dedicada a atividades de baixo valor real, que muitas vezes surgem por hábito, pressão social ou dificuldade de dizer “não”.
@@ -95,13 +80,9 @@ Essas são tarefas que não têm impacto relevante nos seus objetivos — e muit
 ➡️ Menos espaço para as tarefas importantes.
 ➡️ As urgências aumentam, porque o que é importante não recebe atenção e acaba virando crise.
 
-⸻
-
 ### **💥 Como isso afeta as outras esferas:**
-✅ Importante: perde espaço — você não investe em atividades que criam valor real.
-✅ Urgente: tende a crescer — porque as coisas importantes acabam ficando para a última hora.
-
-⸻
+**✔️ Importante:** perde espaço — você não investe em atividades que criam valor real.
+**✔️ Urgente:** tende a crescer — porque as coisas importantes acabam ficando para a última hora.
 
 ### **✨ Dicas para reduzir o Circunstancial:**
 ✅ Pergunte-se sempre: “Isso agrega valor?”
@@ -110,8 +91,6 @@ Essas são tarefas que não têm impacto relevante nos seus objetivos — e muit
 ✅ Defina horários para checar redes sociais ou e-mail — evite interrupções constantes.
 ✅ Use técnicas de foco como Pomodoro ou time blocking.
 ✅ Revise compromissos e reuniões: só participe do que for realmente relevante.
-
-⸻
 
 ### **💡 Em resumo:**
 Diminuir o tempo gasto em circunstancial é como “desentupir” sua agenda — você libera espaço para o que realmente importa e diminui o risco de urgências. É um passo essencial para ter mais resultado com menos esforço.
@@ -173,8 +152,6 @@ export const conclusionText = `
 ✅ Revise periodicamente suas prioridades
 ✅ Use técnicas de foco (ex.: Pomodoro, time blocking)
 ✅ Cuide da saúde — descanso e bem-estar são parte da produtividade
-
-⸻
 
 ### **✨ Em resumo:**
 ✅ Reduzir o tempo gasto em urgências e circunstâncias.
