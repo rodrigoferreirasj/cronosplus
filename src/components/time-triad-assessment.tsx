@@ -3,13 +3,14 @@
 
 import { useState, useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { Gem, AlarmClock, Wind, Loader, ArrowRight, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Cookies from 'js-cookie';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Progress } from '@/components/ui/progress';
@@ -20,9 +21,24 @@ import type { TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
 import ResultsCard from './results-card';
 import { cn } from '@/lib/utils';
 
-const formSchema = z.object({
+const userInfoSchema = z.object({
+  firstName: z.string().min(2, 'Nome é obrigatório.'),
+  lastName: z.string().min(2, 'Sobrenome é obrigatório.'),
+  company: z.string().min(2, 'Empresa é obrigatória.'),
+  role: z.string().min(2, 'Cargo é obrigatório.'),
+  email: z.string().email('E-mail inválido.'),
+  whatsapp: z.string().min(14, 'WhatsApp inválido.'),
+});
+
+const assessmentSchema = z.object({
   answers: z.array(z.string().min(1, 'Por favor, responda a esta pergunta.')),
 });
+
+const combinedSchema = userInfoSchema.extend({
+  answers: assessmentSchema.shape.answers,
+});
+
+export type UserData = z.infer<typeof userInfoSchema>;
 
 type ShuffledQuestion = {
   text: string;
@@ -30,13 +46,24 @@ type ShuffledQuestion = {
   originalIndex: number;
 };
 
-type AssessmentStep = 'loading' | 'welcome' | 'questions' | 'results';
+type AssessmentStep = 'loading' | 'welcome' | 'userInfo' | 'questions' | 'results';
 
 const COOKIE_NAME = 'cronos-plus-results';
+const USER_DATA_COOKIE_NAME = 'cronos-plus-user';
+
+const formatWhatsapp = (value: string) => {
+  if (!value) return "";
+  value = value.replace(/\D/g,'');
+  value = value.replace(/(\d{2})(\d)/,"($1) $2");
+  value = value.replace(/(\d)(\d{4})$/,"$1-$2");
+  return value.slice(0, 15); // (XX) XXXXX-XXXX
+};
+
 
 export default function TimeTriadAssessment() {
   const [step, setStep] = useState<AssessmentStep>('loading');
   const [result, setResult] = useState<TimeTriadOutput | null>(null);
+  const [userData, setUserData] = useState<UserData | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [allQuestions, setAllQuestions] = useState<ShuffledQuestion[]>([]);
   const [isClient, setIsClient] = useState(false);
@@ -45,9 +72,15 @@ export default function TimeTriadAssessment() {
 
   const totalQuestions = allQuestions.length;
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof combinedSchema>>({
+    resolver: zodResolver(combinedSchema),
     defaultValues: {
+      firstName: '',
+      lastName: '',
+      company: '',
+      role: '',
+      email: '',
+      whatsapp: '',
       answers: [],
     },
   });
@@ -60,17 +93,22 @@ export default function TimeTriadAssessment() {
     if (!isClient) return;
 
     const savedResult = Cookies.get(COOKIE_NAME);
-    if (savedResult) {
+    const savedUserData = Cookies.get(USER_DATA_COOKIE_NAME);
+
+    if (savedResult && savedUserData) {
       try {
         const parsedResult = JSON.parse(savedResult);
-        if (parsedResult.dominantSphere) {
+        const parsedUserData = JSON.parse(savedUserData);
+        if (parsedResult.dominantSphere && parsedUserData.email) {
           setResult(parsedResult);
+          setUserData(parsedUserData);
           setStep('results');
           return;
         }
       } catch (error) {
         console.error("Failed to parse results from cookie", error);
         Cookies.remove(COOKIE_NAME);
+        Cookies.remove(USER_DATA_COOKIE_NAME);
       }
     }
 
@@ -80,20 +118,19 @@ export default function TimeTriadAssessment() {
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
-    // Fisher-Yates shuffle
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
     }
     
     setAllQuestions(combined);
-    form.reset({ answers: new Array(combined.length).fill('') });
+    form.reset({ ...form.getValues(), answers: new Array(combined.length).fill('') });
     setStep('welcome');
 
   }, [isClient, form]);
 
 
-  async function onSubmit(data: z.infer<typeof formSchema>) {
+  async function onSubmit(data: z.infer<typeof combinedSchema>) {
     setStep('loading');
 
     const separatedAnswers = {
@@ -107,18 +144,25 @@ export default function TimeTriadAssessment() {
       separatedAnswers[question.sphere][question.originalIndex] = answerValue;
     });
 
-    const response = await submitAssessment(separatedAnswers);
+    const currentUserData: UserData = {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        company: data.company,
+        role: data.role,
+        email: data.email,
+        whatsapp: data.whatsapp,
+    };
+
+    const response = await submitAssessment(separatedAnswers, currentUserData);
 
     if (response.success) {
       setResult(response.data);
+      setUserData(currentUserData);
       setStep('results');
-      const resultToStore: TimeTriadOutput = {
-          importanceScore: response.data.importanceScore,
-          urgencyScore: response.data.urgencyScore,
-          circumstantialScore: response.data.circumstantialScore,
-          dominantSphere: response.data.dominantSphere,
-      };
-      Cookies.set(COOKIE_NAME, JSON.stringify(resultToStore), { expires: 365 });
+
+      Cookies.set(COOKIE_NAME, JSON.stringify(response.data), { expires: 365 });
+      Cookies.set(USER_DATA_COOKIE_NAME, JSON.stringify(currentUserData), { expires: 365 });
+
     } else {
       toast({
         variant: 'destructive',
@@ -131,11 +175,14 @@ export default function TimeTriadAssessment() {
 
   const handleReset = () => {
     Cookies.remove(COOKIE_NAME);
+    Cookies.remove(USER_DATA_COOKIE_NAME);
     setResult(null);
+    setUserData(null);
     setCurrentQuestionIndex(0);
     setStep('loading'); 
 
-    const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
+    // Re-shuffle and reset
+     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
@@ -144,7 +191,15 @@ export default function TimeTriadAssessment() {
         [combined[i], combined[j]] = [combined[j], combined[i]];
     }
     setAllQuestions(combined);
-    form.reset({ answers: new Array(combined.length).fill('') });
+    form.reset({ 
+        firstName: '',
+        lastName: '',
+        company: '',
+        role: '',
+        email: '',
+        whatsapp: '',
+        answers: new Array(combined.length).fill('') 
+    });
     setStep('welcome');
   };
 
@@ -158,6 +213,13 @@ export default function TimeTriadAssessment() {
       }
     }
   };
+
+  const handleUserInfoSubmit = async () => {
+    const isValid = await form.trigger(["firstName", "lastName", "company", "role", "email", "whatsapp"]);
+    if(isValid) {
+        setStep('questions');
+    }
+  }
 
   const handleAnswer = (value: string) => {
     form.setValue(`answers.${currentQuestionIndex}`, value);
@@ -173,46 +235,46 @@ export default function TimeTriadAssessment() {
   };
   
   const renderLoader = () => (
-    <Card className="w-full border-none bg-transparent sm:bg-[#322E46] text-white">
-        <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-            <Loader className="h-16 w-16 animate-spin text-primary" />
-            <p className="text-xl text-white">Carregando...</p>
-        </div>
-    </Card>
+    <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+        <Loader className="h-16 w-16 animate-spin text-primary" />
+        <p className="text-xl text-foreground">Carregando...</p>
+    </div>
   );
 
+  if (!isClient) {
+    return renderLoader();
+  }
+
   const renderContent = () => {
-    if (!isClient || step === 'loading') {
-      return renderLoader();
-    }
-    
     switch(step) {
+      case 'loading':
+        return renderLoader();
       case 'welcome':
         return (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <CardHeader>
-              <CardTitle className="text-2xl text-white">Bem-vindo(a) ao Teste da Tríade do Tempo</CardTitle>
-              <CardDescription className="text-gray-300">
+             <CardHeader>
+              <CardTitle className="text-2xl sm:text-3xl text-foreground">Bem-vindo(a) ao Teste da Tríade do Tempo</CardTitle>
+              <CardDescription className="text-muted-foreground">
                 Vamos descobrir como você utiliza seu tempo. Para cada frase a seguir, avalie com que frequência ela descreve seu comportamento.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-start gap-4 p-4 bg-white/90 rounded-lg border border-white/20">
-                <Gem className="h-8 w-8 text-green-600 mt-1" />
+            <CardContent className="space-y-4 text-left">
+               <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                <Gem className="h-8 w-8 text-green-600 mt-1 flex-shrink-0" />
                 <div>
                   <h3 className="font-semibold text-green-800">Importância</h3>
                   <p className="text-sm text-gray-600">Atividades que trazem resultados significativos a longo prazo e estão alinhadas com suas metas e valores.</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-white/90 rounded-lg border border-white/20">
-                <AlarmClock className="h-8 w-8 text-red-600 mt-1" />
+               <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                <AlarmClock className="h-8 w-8 text-red-600 mt-1 flex-shrink-0" />
                 <div>
                   <h3 className="font-semibold text-red-800">Urgência</h3>
                   <p className="text-sm text-gray-600">Atividades com prazo iminente, que geram estresse e a sensação de estar sempre "apagando incêndios".</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-white/90 rounded-lg border border-white/20">
-                <Wind className="h-8 w-8 text-orange-500 mt-1" />
+               <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                <Wind className="h-8 w-8 text-orange-500 mt-1 flex-shrink-0" />
                 <div>
                   <h3 className="font-semibold text-orange-800">Circunstancial</h3>
                   <p className="text-sm text-gray-600">Atividades desnecessárias, que não geram resultados e são feitas por hábito ou distração.</p>
@@ -220,11 +282,67 @@ export default function TimeTriadAssessment() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button onClick={() => setStep('questions')} className="w-full sm:w-auto" size="lg">
+              <Button onClick={() => setStep('userInfo')} className="w-full sm:w-auto" size="lg">
                 Começar Avaliação <ArrowRight className="ml-2" />
               </Button>
             </CardFooter>
           </motion.div>
+        );
+      case 'userInfo':
+        return (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+                <Form {...form}>
+                    <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
+                        <CardHeader>
+                            <CardTitle className="text-2xl text-foreground">Informações de Contato</CardTitle>
+                            <CardDescription className="text-muted-foreground">
+                                Por favor, preencha seus dados para continuar.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                               <FormField control={form.control} name="firstName" render={({ field }) => (
+                                    <FormItem><FormLabel>Nome</FormLabel><FormControl><Input placeholder="Seu nome" {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                               <FormField control={form.control} name="lastName" render={({ field }) => (
+                                    <FormItem><FormLabel>Sobrenome</FormLabel><FormControl><Input placeholder="Seu sobrenome" {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                            </div>
+                             <FormField control={form.control} name="company" render={({ field }) => (
+                                <FormItem><FormLabel>Empresa</FormLabel><FormControl><Input placeholder="Nome da sua empresa" {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                            <FormField control={form.control} name="role" render={({ field }) => (
+                                <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input placeholder="Seu cargo" {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                             <FormField control={form.control} name="email" render={({ field }) => (
+                                <FormItem><FormLabel>E-mail</FormLabel><FormControl><Input type="email" placeholder="seu@email.com" {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                             <Controller
+                                control={form.control}
+                                name="whatsapp"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>WhatsApp</FormLabel>
+                                        <FormControl>
+                                            <Input 
+                                                placeholder="(00) 00000-0000" 
+                                                {...field} 
+                                                onChange={(e) => field.onChange(formatWhatsapp(e.target.value))}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </CardContent>
+                        <CardFooter className="flex justify-end">
+                            <Button type="button" onClick={handleUserInfoSubmit} size="lg">
+                                Iniciar Teste <ArrowRight className="ml-2" />
+                            </Button>
+                        </CardFooter>
+                    </form>
+                </Form>
+            </motion.div>
         );
       case 'questions':
         const scale = [
@@ -244,7 +362,7 @@ export default function TimeTriadAssessment() {
               <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
                 <CardHeader>
                     <Progress value={(currentQuestionIndex / totalQuestions) * 100} className="w-full" />
-                    <CardTitle className="text-2xl pt-4 text-white">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
+                    <CardTitle className="text-2xl pt-4 text-foreground">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
                 </CardHeader>
                 <CardContent className="min-h-[200px]">
                   <AnimatePresence mode="wait">
@@ -260,7 +378,7 @@ export default function TimeTriadAssessment() {
                               name={`answers.${currentQuestionIndex}`}
                               render={({ field }) => (
                                   <FormItem className="space-y-6">
-                                      <FormLabel className="text-xl font-semibold text-white text-center block">{currentQuestion?.text}</FormLabel>
+                                      <FormLabel className="text-xl font-semibold text-foreground text-center block">{currentQuestion?.text}</FormLabel>
                                       <FormControl>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 pt-4">
                                             {scale.map(item => (
@@ -287,9 +405,9 @@ export default function TimeTriadAssessment() {
                     <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0} style={{ color: '#0F172A' }}>
                         <ArrowLeft className="mr-2" /> Voltar
                     </Button>
-                    <span className="text-sm text-gray-400 hidden sm:block">Pressione Enter ou clique para avançar</span>
                     <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
-                        Próxima <ArrowRight className="ml-2" />
+                        {currentQuestionIndex === totalQuestions - 1 ? 'Finalizar' : 'Próxima'}
+                        {currentQuestionIndex < totalQuestions - 1 && <ArrowRight className="ml-2" />}
                     </Button>
                 </CardFooter>
               </form>
@@ -297,30 +415,31 @@ export default function TimeTriadAssessment() {
           </motion.div>
         );
       case 'results':
-        return result ? <ResultsCard result={result} onReset={handleReset} /> : renderLoader();
+        return result && userData ? <ResultsCard result={result} userData={userData} onReset={handleReset} /> : renderLoader();
       default:
         return renderLoader();
     }
   }
 
+  const getCardClasses = () => {
+    if (!isClient || step === 'loading') return 'bg-transparent';
+    if (step === 'results') return 'bg-transparent';
+    return 'bg-white text-card-foreground shadow-lg rounded-lg';
+  };
+  
   return (
-    <Card className={cn(
-      "w-full border-none transition-colors duration-300",
-       (step === 'results' || step === 'loading' || !isClient) ? 'bg-transparent' : 'bg-[#322E46] text-white sm:shadow-lg sm:rounded-lg'
-    )}>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={step}
-          initial={{ opacity: 0, x: -50 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: 50 }}
-          transition={{ duration: 0.3 }}
-        >
-          {renderContent()}
-        </motion.div>
+    <Card className={cn("w-full border-none transition-colors duration-300", getCardClasses())}>
+       <AnimatePresence mode="wait">
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.3 }}
+          >
+           {renderContent()}
+          </motion.div>
       </AnimatePresence>
     </Card>
   );
 }
-
-    

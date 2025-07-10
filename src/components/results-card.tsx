@@ -2,7 +2,7 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from 'recharts';
-import { Gem, AlarmClock, Wind, RefreshCw, Printer } from 'lucide-react';
+import { Gem, AlarmClock, Wind, RefreshCw, Printer, User, Building, Briefcase, Mail, Phone } from 'lucide-react';
 import type { TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -15,9 +15,11 @@ import {
     sphereDefinitions,
     conclusionText
 } from '@/lib/analysis-texts';
+import type { UserData } from './time-triad-assessment';
 
 interface ResultsCardProps {
   result: TimeTriadOutput;
+  userData: UserData;
   onReset: () => void;
 }
 
@@ -71,7 +73,7 @@ const TextRenderer = ({ text, isDominant }: { text: string; isDominant?: boolean
 };
 
 
-export default function ResultsCard({ result, onReset }: ResultsCardProps) {
+export default function ResultsCard({ result, userData, onReset }: ResultsCardProps) {
   const totalScore = result.importanceScore + result.urgencyScore + result.circumstantialScore;
 
   const percentages = {
@@ -104,6 +106,37 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
         <CardDescription className="text-muted-foreground">Veja como seu tempo está distribuído pelas três esferas.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
+        
+        <Card className="bg-slate-50 border-slate-200">
+            <CardHeader>
+                <CardTitle className="text-xl">Resumo do Participante</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div className="flex items-center gap-2">
+                        <User className="w-4 h-4 text-muted-foreground" />
+                        <span>{userData.firstName} {userData.lastName}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Building className="w-4 h-4 text-muted-foreground" />
+                        <span>{userData.company}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Briefcase className="w-4 h-4 text-muted-foreground" />
+                        <span>{userData.role}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-muted-foreground" />
+                        <span>{userData.email}</span>
+                    </div>
+                     <div className="flex items-center gap-2">
+                        <Phone className="w-4 h-4 text-muted-foreground" />
+                        <span>{userData.whatsapp}</span>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+
         <div className="grid md:grid-cols-2 gap-8 items-center">
             <div>
                  <Card className="bg-slate-50 border-slate-200">

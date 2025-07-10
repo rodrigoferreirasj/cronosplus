@@ -1,14 +1,23 @@
-
 'use server';
 
 import { z } from 'zod';
 import { analyzeTimeTriad, TimeTriadInput, TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
 import { importanceQuestions, urgencyQuestions, circumstantialQuestions } from '@/lib/questions';
+import { sendEmail } from '@/lib/email';
 
-const formSchema = z.object({
+const assessmentSchema = z.object({
   importance: z.array(z.coerce.number().min(1).max(5)).length(importanceQuestions.length),
   urgency: z.array(z.coerce.number().min(1).max(5)).length(urgencyQuestions.length),
   circumstantial: z.array(z.coerce.number().min(1).max(5)).length(circumstantialQuestions.length),
+});
+
+const userInfoSchema = z.object({
+    firstName: z.string(),
+    lastName: z.string(),
+    company: z.string(),
+    role: z.string(),
+    email: z.string().email(),
+    whatsapp: z.string(),
 });
 
 type ServerActionResult = {
@@ -20,17 +29,46 @@ type ServerActionResult = {
     details?: any;
 };
 
-export async function submitAssessment(data: z.infer<typeof formSchema>): Promise<ServerActionResult> {
+export async function submitAssessment(
+    assessmentData: z.infer<typeof assessmentSchema>,
+    userData: z.infer<typeof userInfoSchema>
+): Promise<ServerActionResult> {
   try {
-    const validatedData = formSchema.parse(data);
+    const validatedAssessment = assessmentSchema.parse(assessmentData);
+    const validatedUser = userInfoSchema.parse(userData);
     
     const timeTriadInput: TimeTriadInput = {
-      importanceResponses: validatedData.importance,
-      urgencyResponses: validatedData.urgency,
-      circumstantialResponses: validatedData.circumstantial,
+      importanceResponses: validatedAssessment.importance,
+      urgencyResponses: validatedAssessment.urgency,
+      circumstantialResponses: validatedAssessment.circumstantial,
     };
 
     const result = await analyzeTimeTriad(timeTriadInput);
+
+    await sendEmail({
+        from: validatedUser.email,
+        to: process.env.EMAIL_TO!,
+        subject: `Novo Resultado Tríade do Tempo: ${validatedUser.firstName} ${validatedUser.lastName}`,
+        html: `
+            <h1>Novo Resultado do Assessment da Tríade do Tempo</h1>
+            <h2>Dados do Usuário:</h2>
+            <ul>
+                <li><strong>Nome:</strong> ${validatedUser.firstName} ${validatedUser.lastName}</li>
+                <li><strong>Empresa:</strong> ${validatedUser.company}</li>
+                <li><strong>Cargo:</strong> ${validatedUser.role}</li>
+                <li><strong>Email:</strong> ${validatedUser.email}</li>
+                <li><strong>WhatsApp:</strong> ${validatedUser.whatsapp}</li>
+            </ul>
+            <h2>Resultados:</h2>
+            <ul>
+                <li><strong>Esfera Dominante:</strong> ${result.dominantSphere}</li>
+                <li><strong>Pontuação Importância:</strong> ${result.importanceScore}</li>
+                <li><strong>Pontuação Urgência:</strong> ${result.urgencyScore}</li>
+                <li><strong>Pontuação Circunstancial:</strong> ${result.circumstantialScore}</li>
+            </ul>
+        `
+    });
+
     return { success: true, data: result };
   } catch (error) {
     console.error("Error in submitAssessment:", error);
