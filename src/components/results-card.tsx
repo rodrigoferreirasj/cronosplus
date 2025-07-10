@@ -3,7 +3,6 @@
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from 'recharts';
 import { Gem, AlarmClock, Wind, RefreshCw } from 'lucide-react';
-
 import type { TimeTriadOutput } from '@/ai/flows/time-triad-analyzer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -11,12 +10,11 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { 
-    standardAnalysisText, 
-    urgencyDominantText, 
-    importanceDominantText, 
-    circumstantialDominantText 
+    introText,
+    dominantAnalysis,
+    sphereDefinitions,
+    conclusionText
 } from '@/lib/analysis-texts';
-
 
 interface ResultsCardProps {
   result: TimeTriadOutput;
@@ -29,23 +27,49 @@ const sphereDetails = {
         icon: Gem,
         color: "rgb(34 197 94)", // green-500
         className: "bg-green-500",
-        description: "Foco em resultados e qualidade de vida."
     },
     Urgência: {
         name: "Urgência",
         icon: AlarmClock,
         color: "rgb(239 68 68)", // red-500
         className: "bg-red-500",
-        description: "Foco em prazos e pressão."
     },
     Circunstancial: {
         name: "Circunstancial",
         icon: Wind,
         color: "rgb(249 115 22)", // orange-500
         className: "bg-orange-500",
-        description: "Foco em desperdício e distração."
     }
-}
+} as const;
+
+type SphereName = keyof typeof sphereDetails;
+
+const TextRenderer = ({ text }: { text: string }) => {
+    return (
+        <>
+            {text.split('\n').map((paragraph, index) => {
+                if (!paragraph.trim()) return null;
+
+                if (paragraph.startsWith('### **')) {
+                    const content = paragraph.replace(/### \*\*/g, '').replace(/\*\*/g, '');
+                    return <h3 key={index} className="text-lg font-semibold mt-4 mb-2">{content}</h3>;
+                }
+                
+                if (paragraph.startsWith('### ')) {
+                    const content = paragraph.replace(/### /g, '');
+                    return <h3 key={index} className="text-base font-semibold mt-3 mb-1">{content}</h3>;
+                }
+
+                if (paragraph.startsWith('**✔️')) {
+                     return <p key={index} className="font-semibold">{paragraph.replace(/\*\*/g, '')}</p>;
+                }
+
+                return <p key={index}>{paragraph}</p>;
+            })}
+        </>
+    );
+};
+
 
 export default function ResultsCard({ result, onReset }: ResultsCardProps) {
   const totalScore = result.importanceScore + result.urgencyScore + result.circumstantialScore;
@@ -62,19 +86,13 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
     { name: 'Circunstancial', score: result.circumstantialScore, percentage: percentages.Circunstancial, fill: sphereDetails.Circunstancial.color },
   ];
   
-  const dominantSphereKey = result.dominantSphere as keyof typeof sphereDetails;
+  const dominantSphereKey = result.dominantSphere as SphereName;
   const dominantSphereInfo = sphereDetails[dominantSphereKey];
   const DominantIcon = dominantSphereInfo.icon;
   
-  const analysisTextMap = {
-    'Urgência': urgencyDominantText,
-    'Importância': importanceDominantText,
-    'Circunstancial': circumstantialDominantText,
-  };
-
-  const specificAnalysis = analysisTextMap[dominantSphereKey];
-  const combinedAnalysis = specificAnalysis + '\n' + standardAnalysisText;
-
+  const dominantText = dominantAnalysis[dominantSphereKey];
+  const otherSpheres = (Object.keys(sphereDetails) as SphereName[]).filter(s => s !== dominantSphereKey);
+  
   return (
     <Card className="bg-white text-card-foreground">
       <CardHeader>
@@ -94,7 +112,6 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
                         </div>
                         <CardDescription className="text-muted-foreground">Sua esfera dominante é</CardDescription>
                         <CardTitle className="text-3xl" style={{color: dominantSphereInfo.color}}>{dominantSphereInfo.name}</CardTitle>
-                        <p className="text-sm text-muted-foreground">{dominantSphereInfo.description}</p>
                     </CardHeader>
                 </Card>
             </div>
@@ -128,8 +145,9 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
             <h3 className="text-xl font-semibold text-center text-foreground">Distribuição Percentual</h3>
             <TooltipProvider>
               <div className="flex w-full justify-center items-end gap-8 pt-4">
-                  {Object.entries(percentages).map(([sphere, percentage]) => {
-                      const sphereInfo = sphereDetails[sphere as keyof typeof sphereDetails];
+                  {(Object.keys(sphereDetails) as SphereName[]).map((sphere) => {
+                      const percentage = percentages[sphere];
+                      const sphereInfo = sphereDetails[sphere];
                       const size = 50 + (percentage * 4);
                       if (percentage === 0) return null;
                       return (
@@ -156,11 +174,18 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
         </div>
         
         <div className="space-y-4">
-            <h3 className="text-xl font-semibold text-foreground">Análise e Recomendações</h3>
-            <div className="p-6 bg-slate-50 rounded-lg border border-slate-200 prose prose-sm max-w-none text-slate-800 prose-p:text-slate-700">
-                {combinedAnalysis.split('\n').map((paragraph, index) => (
-                    paragraph.trim() && <p key={index}>{paragraph}</p>
+            <div className="p-6 bg-slate-50 rounded-lg border border-slate-200 prose prose-sm max-w-none text-slate-800 prose-p:text-slate-700 space-y-4">
+                <TextRenderer text={introText} />
+                <hr/>
+                <TextRenderer text={dominantText} />
+                <hr/>
+                {otherSpheres.map(sphere => (
+                  <div key={sphere}>
+                    <TextRenderer text={sphereDefinitions[sphere]} />
+                    <hr/>
+                  </div>
                 ))}
+                <TextRenderer text={conclusionText} />
             </div>
         </div>
 
