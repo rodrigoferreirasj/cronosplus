@@ -52,7 +52,7 @@ const TextRenderer = ({ text, isDominant }: { text: string; isDominant?: boolean
 
             if (paragraph.startsWith('### **')) {
                 const content = paragraph.replace(/### \*\*/g, '').replace(/\*\*/g, '');
-                return <h3 key={index} className="text-lg font-semibold mt-4 mb-2 text-primary">{content}</h3>;
+                return <h3 key={index} className="text-lg font-semibold mt-4 mb-2 text-orange-600">{content}</h3>;
             }
             
             if (paragraph.startsWith('### ')) {
@@ -188,7 +188,7 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
 
       </CardContent>
       <CardFooter className="border-t border-slate-200 pt-6 flex justify-between print:hidden">
-        <Button onClick={onReset} variant="outline" style={{ color: 'hsl(var(--foreground))' }}>
+        <Button onClick={onReset} variant="outline" style={{ color: '#0F172A' }}>
             <RefreshCw className="mr-2 h-4 w-4" />
             Fazer o teste novamente
         </Button>
