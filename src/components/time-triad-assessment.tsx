@@ -182,7 +182,6 @@ export default function TimeTriadAssessment() {
     setResult(null);
     setUserData(null);
     setCurrentQuestionIndex(0);
-    // Setting step to loading will show the loader, and then useEffect will re-run
     setStep('loading'); 
     
     // This will trigger the useEffect to re-initialize the state
@@ -413,6 +412,14 @@ export default function TimeTriadAssessment() {
     return 'shadow-lg rounded-lg bg-card text-card-foreground';
   };
   
+  if (!isClient) {
+    return (
+      <Card className={cn("w-full transition-colors duration-300", getCardClasses())}>
+        {renderLoader()}
+      </Card>
+    );
+  }
+
   return (
     <Card className={cn("w-full transition-colors duration-300", getCardClasses())}>
        <AnimatePresence mode="wait">
@@ -429,5 +436,3 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
-
-    
