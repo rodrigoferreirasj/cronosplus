@@ -34,9 +34,8 @@ const assessmentSchema = z.object({
   answers: z.array(z.string().min(1, 'Por favor, responda a esta pergunta.')),
 });
 
-const combinedSchema = z.object({
-  answers: assessmentSchema.shape.answers,
-});
+const combinedSchema = userInfoSchema.merge(assessmentSchema);
+
 
 export type UserData = z.infer<typeof userInfoSchema>;
 
@@ -72,9 +71,15 @@ export default function TimeTriadAssessment() {
 
   const totalQuestions = allQuestions.length;
 
-  const form = useForm<z.infer<typeof assessmentSchema>>({
-    resolver: zodResolver(assessmentSchema),
+  const form = useForm<z.infer<typeof combinedSchema>>({
+    resolver: zodResolver(combinedSchema),
     defaultValues: {
+      firstName: '',
+      lastName: '',
+      company: '',
+      role: '',
+      email: '',
+      whatsapp: '',
       answers: [],
     },
   });
@@ -124,8 +129,19 @@ export default function TimeTriadAssessment() {
   }, [isClient, form]);
 
 
-  async function onSubmit(data: z.infer<typeof assessmentSchema>) {
+  async function onSubmit(data: z.infer<typeof combinedSchema>) {
     setStep('loading');
+    
+    const currentUserData: UserData = {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      company: data.company,
+      role: data.role,
+      email: data.email,
+      whatsapp: data.whatsapp,
+    };
+    
+    setUserData(currentUserData);
 
     const separatedAnswers = {
       importance: new Array(importanceQuestions.length).fill(0),
@@ -138,24 +154,14 @@ export default function TimeTriadAssessment() {
       separatedAnswers[question.sphere][question.originalIndex] = answerValue;
     });
 
-    const mockUserData: UserData = {
-        firstName: 'Test',
-        lastName: 'User',
-        company: 'Test Inc.',
-        role: 'Tester',
-        email: 'test@example.com',
-        whatsapp: '(00) 00000-0000',
-    };
-
-    const response = await submitAssessment(separatedAnswers);
+    const response = await submitAssessment(separatedAnswers, currentUserData);
 
     if (response.success) {
       setResult(response.data);
-      setUserData(mockUserData);
       setStep('results');
 
       Cookies.set(COOKIE_NAME, JSON.stringify(response.data), { expires: 365 });
-      Cookies.set(USER_DATA_COOKIE_NAME, JSON.stringify(mockUserData), { expires: 365 });
+      Cookies.set(USER_DATA_COOKIE_NAME, JSON.stringify(currentUserData), { expires: 365 });
 
     } else {
       toast({
@@ -183,6 +189,12 @@ export default function TimeTriadAssessment() {
     }
     setAllQuestions(combined);
     form.reset({
+      firstName: '',
+      lastName: '',
+      company: '',
+      role: '',
+      email: '',
+      whatsapp: '',
       answers: new Array(combined.length).fill(''),
     });
     setStep('welcome');
@@ -192,9 +204,9 @@ export default function TimeTriadAssessment() {
     form.setValue(`answers.${currentQuestionIndex}`, value, { shouldValidate: true });
     
     setTimeout(() => {
-        if (currentQuestionIndex < totalQuestions - 1) {
-            setCurrentQuestionIndex(prev => prev + 1);
-        }
+      if (currentQuestionIndex < totalQuestions - 1) {
+        setCurrentQuestionIndex(prev => prev + 1);
+      }
     }, 200);
   };
 
@@ -206,8 +218,7 @@ export default function TimeTriadAssessment() {
   };
 
   const handleUserInfoSubmit = async () => {
-    // This is currently skipped, but kept for future re-enabling
-    const isValid = await form.trigger(); // This now validates only answers, but it's part of the user info schema step which is skipped
+    const isValid = await form.trigger(['firstName', 'lastName', 'company', 'role', 'email', 'whatsapp']);
     if(isValid) {
         setStep('questions');
     }
@@ -265,7 +276,7 @@ export default function TimeTriadAssessment() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button onClick={() => setStep('questions')} className="w-full sm:w-auto" size="lg">
+              <Button onClick={() => setStep('userInfo')} className="w-full sm:w-auto" size="lg">
                 Começar Avaliação <ArrowRight className="ml-2" />
               </Button>
             </CardFooter>
@@ -391,11 +402,11 @@ export default function TimeTriadAssessment() {
                     </Button>
                     
                     {isLastQuestion ? (
-                        <Button type="submit" disabled={!currentAnswer}>
+                        <Button type="submit" disabled={!form.watch(`answers.${currentQuestionIndex}`)}>
                             Finalizar <ArrowRight className="ml-2" />
                         </Button>
                     ) : (
-                      <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
+                      <Button type="button" onClick={handleNext} disabled={!form.watch(`answers.${currentQuestionIndex}`)}>
                           Próxima <ArrowRight className="ml-2" />
                       </Button>
                     )}
