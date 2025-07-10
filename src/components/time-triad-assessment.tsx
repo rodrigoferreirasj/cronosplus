@@ -187,10 +187,6 @@ export default function TimeTriadAssessment() {
     });
     setStep('welcome');
   };
-  
-  const triggerSubmit = async () => {
-    await form.handleSubmit(onSubmit)();
-  };
 
   const handleAnswer = (value: string) => {
     form.setValue(`answers.${currentQuestionIndex}`, value, { shouldValidate: true });
@@ -198,8 +194,6 @@ export default function TimeTriadAssessment() {
     setTimeout(() => {
         if (currentQuestionIndex < totalQuestions - 1) {
             setCurrentQuestionIndex(prev => prev + 1);
-        } else {
-            triggerSubmit();
         }
     }, 200);
   };
@@ -396,7 +390,11 @@ export default function TimeTriadAssessment() {
                         <ArrowLeft className="mr-2" /> Voltar
                     </Button>
                     
-                    {!isLastQuestion && (
+                    {isLastQuestion ? (
+                        <Button type="submit" disabled={!currentAnswer}>
+                            Finalizar <ArrowRight className="ml-2" />
+                        </Button>
+                    ) : (
                       <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
                           Próxima <ArrowRight className="ml-2" />
                       </Button>
