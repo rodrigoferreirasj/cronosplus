@@ -31,16 +31,15 @@ type ShuffledQuestion = {
   originalIndex: number;
 };
 
-type AssessmentStep = 'welcome' | 'questions' | 'loading' | 'results';
+type AssessmentStep = 'loading' | 'welcome' | 'questions' | 'results';
 
 const COOKIE_NAME = 'cronos-plus-results';
 
 export default function TimeTriadAssessment() {
-  const [step, setStep] = useState<AssessmentStep>('welcome');
+  const [step, setStep] = useState<AssessmentStep>('loading');
   const [result, setResult] = useState<TimeTriadOutput | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [allQuestions, setAllQuestions] = useState<ShuffledQuestion[]>([]);
-  const [isReady, setIsReady] = useState(false);
 
   const { toast } = useToast();
 
@@ -59,25 +58,26 @@ export default function TimeTriadAssessment() {
     if (savedResult) {
       try {
         const parsedResult = JSON.parse(savedResult);
+        // Basic validation to ensure the parsed cookie is valid
         if (parsedResult.analysis && parsedResult.dominantSphere) {
           setResult(parsedResult);
           setStep('results');
-          setIsReady(true);
-          return;
+          return; // Exit early if results are found
         }
       } catch (error) {
         console.error("Failed to parse results from cookie", error);
-        Cookies.remove(COOKIE_NAME);
+        Cookies.remove(COOKIE_NAME); // Clear invalid cookie
       }
     }
 
+    // If no valid cookie, proceed to set up the questions.
     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
-    // Fisher-Yates shuffle algorithm
+    // Fisher-Yates shuffle algorithm to run only client-side
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -85,8 +85,8 @@ export default function TimeTriadAssessment() {
     
     setAllQuestions(combined);
     form.reset({ answers: new Array(combined.length).fill('') });
-    setStep('welcome');
-    setIsReady(true);
+    setStep('welcome'); // Move to welcome step after setup
+
   }, [form]);
 
 
@@ -122,12 +122,34 @@ export default function TimeTriadAssessment() {
 
   const handleReset = () => {
     Cookies.remove(COOKIE_NAME);
+    // Resetting state and triggering useEffect to re-initialize
+    setStep('loading'); 
     setResult(null);
     setCurrentQuestionIndex(0);
-    // Setting isReady to false will re-trigger the loading state
-    // and then the useEffect will re-initialize everything.
-    setIsReady(false);
+    // Let useEffect handle the re-shuffling and state transition
+    const event = new Event('reset');
+    window.dispatchEvent(event);
   };
+  
+  useEffect(() => {
+    const reinitialize = () => {
+        // This function will be called on reset, re-running the setup logic
+        const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
+        const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
+        const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
+        const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
+        for (let i = combined.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [combined[i], combined[j]] = [combined[j], combined[i]];
+        }
+        setAllQuestions(combined);
+        form.reset({ answers: new Array(combined.length).fill('') });
+        setStep('welcome');
+    };
+
+    window.addEventListener('reset', reinitialize);
+    return () => window.removeEventListener('reset', reinitialize);
+  }, [form]);
 
   const handleNext = async () => {
     const isAnswered = await form.trigger(`answers.${currentQuestionIndex}`);
@@ -153,17 +175,6 @@ export default function TimeTriadAssessment() {
     }
   };
   
-  if (!isReady) {
-    return (
-      <Card className="bg-[#322E46] text-white w-full border-none">
-        <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4 text-white">
-            <Loader className="h-16 w-16 animate-spin text-primary" />
-            <p className="text-xl">Carregando...</p>
-        </div>
-      </Card>
-    );
-  }
-
   const renderContent = () => {
     switch(step) {
       case 'welcome':
@@ -214,15 +225,6 @@ export default function TimeTriadAssessment() {
             { value: '5', label: 'Sempre' },
         ];
         
-        if (!allQuestions.length) {
-            return (
-              <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4 text-white">
-                  <Loader className="h-16 w-16 animate-spin text-primary" />
-                  <p className="text-xl">Preparando o questionário...</p>
-              </div>
-            );
-        }
-
         const currentQuestion = allQuestions[currentQuestionIndex];
         const currentAnswer = form.watch(`answers.${currentQuestionIndex}`);
 
@@ -284,15 +286,16 @@ export default function TimeTriadAssessment() {
             </Form>
           </motion.div>
         );
+      case 'results':
+        return result ? <ResultsCard result={result} onReset={handleReset} /> : null;
       case 'loading':
+      default:
         return (
             <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
                 <Loader className="h-16 w-16 animate-spin text-primary" />
-                <p className="text-xl text-white">Analisando suas respostas...</p>
+                <p className="text-xl text-white">Carregando...</p>
             </div>
         );
-      case 'results':
-        return result ? <ResultsCard result={result} onReset={handleReset} /> : null;
     }
   }
 
@@ -315,5 +318,3 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
-
-  
