@@ -10,8 +10,8 @@ body {
   :root {
     --background: 0 0% 100%;
     --foreground: 251 15% 14%;
-    --card: 250 22% 23%;
-    --card-foreground: 0 0% 98%;
+    --card: 251 15% 22%;
+    --card-foreground: 30 100% 99%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 3.9%;
     --primary: 48 96% 59%;
@@ -45,8 +45,8 @@ body {
   .dark {
     --background: 240 10% 3.9%;
     --foreground: 0 0% 98%;
-    --card: 250 22% 23%;
-    --card-foreground: 0 0% 98%;
+    --card: 251 15% 22%;
+    --card-foreground: 30 100% 99%;
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
     --primary: 48 96% 59%;
