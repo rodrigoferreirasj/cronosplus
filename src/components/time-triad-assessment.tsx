@@ -228,15 +228,11 @@ export default function TimeTriadAssessment() {
     </div>
   );
 
-  if (!isClient || step === 'loading') {
-    return (
-        <Card className="w-full shadow-lg rounded-lg bg-card text-card-foreground">
-            {renderLoader()}
-        </Card>
-    );
-  }
-
   const renderContent = () => {
+    if (step === 'loading') {
+        return renderLoader();
+    }
+    
     switch(step) {
       case 'welcome':
         return (
@@ -433,3 +429,5 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
+
+    
