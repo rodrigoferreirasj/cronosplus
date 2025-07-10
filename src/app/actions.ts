@@ -12,15 +12,6 @@ const assessmentSchema = z.object({
   circumstantial: z.array(z.coerce.number().min(1).max(5)).length(circumstantialQuestions.length),
 });
 
-const userInfoSchema = z.object({
-    firstName: z.string(),
-    lastName: z.string(),
-    company: z.string(),
-    role: z.string(),
-    email: z.string().email(),
-    whatsapp: z.string(),
-});
-
 type ServerActionResult = {
     success: true;
     data: TimeTriadOutput;
@@ -31,12 +22,10 @@ type ServerActionResult = {
 };
 
 export async function submitAssessment(
-    assessmentData: z.infer<typeof assessmentSchema>,
-    userData: z.infer<typeof userInfoSchema>
+    assessmentData: z.infer<typeof assessmentSchema>
 ): Promise<ServerActionResult> {
   try {
     const validatedAssessment = assessmentSchema.parse(assessmentData);
-    const validatedUser = userInfoSchema.parse(userData);
     
     const timeTriadInput: TimeTriadInput = {
       importanceResponses: validatedAssessment.importance,
@@ -45,7 +34,9 @@ export async function submitAssessment(
     };
 
     const result = await analyzeTimeTriad(timeTriadInput);
-    
+
+    // Temporarily disable email sending as user info is skipped
+    /*
     const totalScore = result.importanceScore + result.urgencyScore + result.circumstantialScore;
     const percentages = {
         Importância: totalScore > 0 ? (result.importanceScore / totalScore) * 100 : 0,
@@ -53,21 +44,12 @@ export async function submitAssessment(
         Circunstancial: totalScore > 0 ? (result.circumstantialScore / totalScore) * 100 : 0,
     };
 
-
     await sendEmail({
-        from: validatedUser.email,
+        from: "test@test.com",
         to: "seuspontosfortes@gmail.com",
-        subject: `Novo Resultado Tríade do Tempo: ${validatedUser.firstName} ${validatedUser.lastName}`,
+        subject: `Novo Resultado Tríade do Tempo`,
         html: `
             <h1>Novo Resultado do Assessment da Tríade do Tempo</h1>
-            <h2>Dados do Usuário:</h2>
-            <ul>
-                <li><strong>Nome:</strong> ${validatedUser.firstName} ${validatedUser.lastName}</li>
-                <li><strong>Empresa:</strong> ${validatedUser.company}</li>
-                <li><strong>Cargo:</strong> ${validatedUser.role}</li>
-                <li><strong>Email:</strong> ${validatedUser.email}</li>
-                <li><strong>WhatsApp:</strong> ${validatedUser.whatsapp}</li>
-            </ul>
             <h2>Resultados:</h2>
             <ul>
                 <li><strong>Esfera Dominante:</strong> ${result.dominantSphere}</li>
@@ -77,6 +59,7 @@ export async function submitAssessment(
             </ul>
         `
     });
+    */
 
     return { success: true, data: result };
   } catch (error) {

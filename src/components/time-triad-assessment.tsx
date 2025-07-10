@@ -34,7 +34,7 @@ const assessmentSchema = z.object({
   answers: z.array(z.string().min(1, 'Por favor, responda a esta pergunta.')),
 });
 
-const combinedSchema = userInfoSchema.extend({
+const combinedSchema = z.object({
   answers: assessmentSchema.shape.answers,
 });
 
@@ -72,15 +72,9 @@ export default function TimeTriadAssessment() {
 
   const totalQuestions = allQuestions.length;
 
-  const form = useForm<z.infer<typeof combinedSchema>>({
-    resolver: zodResolver(combinedSchema),
+  const form = useForm<z.infer<typeof assessmentSchema>>({
+    resolver: zodResolver(assessmentSchema),
     defaultValues: {
-      firstName: '',
-      lastName: '',
-      company: '',
-      role: '',
-      email: '',
-      whatsapp: '',
       answers: [],
     },
   });
@@ -124,13 +118,13 @@ export default function TimeTriadAssessment() {
     }
     
     setAllQuestions(combined);
-    form.reset({ ...form.getValues(), answers: new Array(combined.length).fill('') });
+    form.reset({ answers: new Array(combined.length).fill('') });
     setStep('welcome');
 
   }, [isClient, form]);
 
 
-  async function onSubmit(data: z.infer<typeof combinedSchema>) {
+  async function onSubmit(data: z.infer<typeof assessmentSchema>) {
     setStep('loading');
 
     const separatedAnswers = {
@@ -144,24 +138,24 @@ export default function TimeTriadAssessment() {
       separatedAnswers[question.sphere][question.originalIndex] = answerValue;
     });
 
-    const currentUserData: UserData = {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        company: data.company,
-        role: data.role,
-        email: data.email,
-        whatsapp: data.whatsapp,
+    const mockUserData: UserData = {
+        firstName: 'Test',
+        lastName: 'User',
+        company: 'Test Inc.',
+        role: 'Tester',
+        email: 'test@example.com',
+        whatsapp: '(00) 00000-0000',
     };
 
-    const response = await submitAssessment(separatedAnswers, currentUserData);
+    const response = await submitAssessment(separatedAnswers);
 
     if (response.success) {
       setResult(response.data);
-      setUserData(currentUserData);
+      setUserData(mockUserData);
       setStep('results');
 
       Cookies.set(COOKIE_NAME, JSON.stringify(response.data), { expires: 365 });
-      Cookies.set(USER_DATA_COOKIE_NAME, JSON.stringify(currentUserData), { expires: 365 });
+      Cookies.set(USER_DATA_COOKIE_NAME, JSON.stringify(mockUserData), { expires: 365 });
 
     } else {
       toast({
@@ -189,12 +183,6 @@ export default function TimeTriadAssessment() {
     }
     setAllQuestions(combined);
     form.reset({
-      firstName: '',
-      lastName: '',
-      company: '',
-      role: '',
-      email: '',
-      whatsapp: '',
       answers: new Array(combined.length).fill(''),
     });
     setStep('welcome');
@@ -224,7 +212,8 @@ export default function TimeTriadAssessment() {
   };
 
   const handleUserInfoSubmit = async () => {
-    const isValid = await form.trigger(["firstName", "lastName", "company", "role", "email", "whatsapp"]);
+    // This is currently skipped, but kept for future re-enabling
+    const isValid = await form.trigger(); // This now validates only answers, but it's part of the user info schema step which is skipped
     if(isValid) {
         setStep('questions');
     }
@@ -282,7 +271,7 @@ export default function TimeTriadAssessment() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button onClick={() => setStep('userInfo')} className="w-full sm:w-auto" size="lg">
+              <Button onClick={() => setStep('questions')} className="w-full sm:w-auto" size="lg">
                 Começar Avaliação <ArrowRight className="ml-2" />
               </Button>
             </CardFooter>
