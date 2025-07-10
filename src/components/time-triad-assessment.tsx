@@ -85,7 +85,7 @@ export default function TimeTriadAssessment() {
     },
   });
 
-   useEffect(() => {
+  useEffect(() => {
     setIsClient(true);
   }, []);
 
@@ -118,6 +118,7 @@ export default function TimeTriadAssessment() {
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
+    // Fisher-Yates shuffle
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -180,27 +181,10 @@ export default function TimeTriadAssessment() {
     setUserData(null);
     setCurrentQuestionIndex(0);
     setStep('loading'); 
-
-    // Re-shuffle and reset
-     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
-    const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
-    const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
-    const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
-    for (let i = combined.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [combined[i], combined[j]] = [combined[j], combined[i]];
-    }
-    setAllQuestions(combined);
-    form.reset({ 
-        firstName: '',
-        lastName: '',
-        company: '',
-        role: '',
-        email: '',
-        whatsapp: '',
-        answers: new Array(combined.length).fill('') 
-    });
-    setStep('welcome');
+    
+    // Re-trigger useEffect to re-shuffle and reset
+    setIsClient(false);
+    setTimeout(() => setIsClient(true), 0);
   };
 
   const handleNext = async () => {
@@ -241,7 +225,7 @@ export default function TimeTriadAssessment() {
     </div>
   );
 
-  if (!isClient) {
+  if (!isClient || (step === 'loading' && !result)) {
     return renderLoader();
   }
 
@@ -253,31 +237,31 @@ export default function TimeTriadAssessment() {
         return (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
              <CardHeader>
-              <CardTitle className="text-2xl sm:text-3xl text-foreground">Bem-vindo(a) ao Teste da Tríade do Tempo</CardTitle>
-              <CardDescription className="text-muted-foreground">
+              <CardTitle className="text-2xl sm:text-3xl">Bem-vindo(a) ao Teste da Tríade do Tempo</CardTitle>
+              <CardDescription>
                 Vamos descobrir como você utiliza seu tempo. Para cada frase a seguir, avalie com que frequência ela descreve seu comportamento.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-left">
-               <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
-                <Gem className="h-8 w-8 text-green-600 mt-1 flex-shrink-0" />
+               <div className="flex items-start gap-4 p-4 bg-card-foreground/10 rounded-lg border border-border">
+                <Gem className="h-8 w-8 text-green-400 mt-1 flex-shrink-0" />
                 <div>
-                  <h3 className="font-semibold text-green-800">Importância</h3>
-                  <p className="text-sm text-gray-600">Atividades que trazem resultados significativos a longo prazo e estão alinhadas com suas metas e valores.</p>
+                  <h3 className="font-semibold text-card-foreground">Importância</h3>
+                  <p className="text-sm text-card-foreground/80">Atividades que trazem resultados significativos a longo prazo e estão alinhadas com suas metas e valores.</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
-                <AlarmClock className="h-8 w-8 text-red-600 mt-1 flex-shrink-0" />
+               <div className="flex items-start gap-4 p-4 bg-card-foreground/10 rounded-lg border border-border">
+                <AlarmClock className="h-8 w-8 text-red-400 mt-1 flex-shrink-0" />
                 <div>
-                  <h3 className="font-semibold text-red-800">Urgência</h3>
-                  <p className="text-sm text-gray-600">Atividades com prazo iminente, que geram estresse e a sensação de estar sempre "apagando incêndios".</p>
+                  <h3 className="font-semibold text-card-foreground">Urgência</h3>
+                  <p className="text-sm text-card-foreground/80">Atividades com prazo iminente, que geram estresse e a sensação de estar sempre "apagando incêndios".</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
-                <Wind className="h-8 w-8 text-orange-500 mt-1 flex-shrink-0" />
+               <div className="flex items-start gap-4 p-4 bg-card-foreground/10 rounded-lg border border-border">
+                <Wind className="h-8 w-8 text-orange-400 mt-1 flex-shrink-0" />
                 <div>
-                  <h3 className="font-semibold text-orange-800">Circunstancial</h3>
-                  <p className="text-sm text-gray-600">Atividades desnecessárias, que não geram resultados e são feitas por hábito ou distração.</p>
+                  <h3 className="font-semibold text-card-foreground">Circunstancial</h3>
+                  <p className="text-sm text-card-foreground/80">Atividades desnecessárias, que não geram resultados e são feitas por hábito ou distração.</p>
                 </div>
               </div>
             </CardContent>
@@ -294,8 +278,8 @@ export default function TimeTriadAssessment() {
                 <Form {...form}>
                     <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
                         <CardHeader>
-                            <CardTitle className="text-2xl text-foreground">Informações de Contato</CardTitle>
-                            <CardDescription className="text-muted-foreground">
+                            <CardTitle className="text-2xl">Informações de Contato</CardTitle>
+                            <CardDescription>
                                 Por favor, preencha seus dados para continuar.
                             </CardDescription>
                         </CardHeader>
@@ -362,7 +346,7 @@ export default function TimeTriadAssessment() {
               <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
                 <CardHeader>
                     <Progress value={(currentQuestionIndex / totalQuestions) * 100} className="w-full" />
-                    <CardTitle className="text-2xl pt-4 text-foreground">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
+                    <CardTitle className="text-2xl pt-4">Pergunta {currentQuestionIndex + 1} de {totalQuestions}</CardTitle>
                 </CardHeader>
                 <CardContent className="min-h-[200px]">
                   <AnimatePresence mode="wait">
@@ -378,7 +362,7 @@ export default function TimeTriadAssessment() {
                               name={`answers.${currentQuestionIndex}`}
                               render={({ field }) => (
                                   <FormItem className="space-y-6">
-                                      <FormLabel className="text-xl font-semibold text-foreground text-center block">{currentQuestion?.text}</FormLabel>
+                                      <FormLabel className="text-xl font-semibold text-center block">{currentQuestion?.text}</FormLabel>
                                       <FormControl>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 pt-4">
                                             {scale.map(item => (
@@ -402,7 +386,7 @@ export default function TimeTriadAssessment() {
                   </AnimatePresence>
                 </CardContent>
                 <CardFooter className="flex justify-between">
-                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0} style={{ color: '#0F172A' }}>
+                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0} style={{ color: '#0f172a' }}>
                         <ArrowLeft className="mr-2" /> Voltar
                     </Button>
                     <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
@@ -422,9 +406,9 @@ export default function TimeTriadAssessment() {
   }
 
   const getCardClasses = () => {
-    if (!isClient || step === 'loading') return 'bg-transparent';
-    if (step === 'results') return 'bg-transparent';
-    return 'bg-white text-card-foreground shadow-lg rounded-lg';
+    if (!isClient || step === 'loading') return 'bg-transparent shadow-none';
+    if (step === 'results') return 'bg-transparent shadow-none';
+    return 'shadow-lg rounded-lg';
   };
   
   return (
