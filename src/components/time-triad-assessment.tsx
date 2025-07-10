@@ -35,7 +35,6 @@ type AssessmentStep = 'loading' | 'welcome' | 'questions' | 'results';
 const COOKIE_NAME = 'cronos-plus-results';
 
 export default function TimeTriadAssessment() {
-  const [isClient, setIsClient] = useState(false);
   const [step, setStep] = useState<AssessmentStep>('loading');
   const [result, setResult] = useState<TimeTriadOutput | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -53,12 +52,7 @@ export default function TimeTriadAssessment() {
   });
 
   useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isClient) return;
-
+    // This effect runs only on the client after hydration
     const savedResult = Cookies.get(COOKIE_NAME);
     if (savedResult) {
       try {
@@ -74,6 +68,7 @@ export default function TimeTriadAssessment() {
       }
     }
 
+    // If no saved results, shuffle questions and go to welcome screen
     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
@@ -89,7 +84,7 @@ export default function TimeTriadAssessment() {
     form.reset({ answers: new Array(combined.length).fill('') });
     setStep('welcome');
 
-  }, [isClient, form]);
+  }, [form]);
 
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
@@ -128,8 +123,10 @@ export default function TimeTriadAssessment() {
     setCurrentQuestionIndex(0);
     setStep('loading'); // Show loading while re-initializing
 
-    // Re-run initialization logic
-    const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
+    // Re-run initialization logic by triggering the effect again
+    // A simple way is to just reload or re-trigger the state that useEffect depends on
+    // In this case, we can just re-run the shuffle and set to welcome
+     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
@@ -174,10 +171,6 @@ export default function TimeTriadAssessment() {
         </div>
     </Card>
   );
-  
-  if (!isClient) {
-    return renderLoader();
-  }
 
   const renderContent = () => {
     switch(step) {
@@ -254,7 +247,7 @@ export default function TimeTriadAssessment() {
                               name={`answers.${currentQuestionIndex}`}
                               render={({ field }) => (
                                   <FormItem className="space-y-6">
-                                      <FormLabel className="text-xl font-semibold text-white text-center block">{currentQuestion.text}</FormLabel>
+                                      <FormLabel className="text-xl font-semibold text-white text-center block">{currentQuestion?.text}</FormLabel>
                                       <FormControl>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 pt-4">
                                             {scale.map(item => (
@@ -291,7 +284,7 @@ export default function TimeTriadAssessment() {
           </motion.div>
         );
       case 'results':
-        return result ? <ResultsCard result={result} onReset={handleReset} /> : null;
+        return result ? <ResultsCard result={result} onReset={handleReset} /> : renderLoader();
       case 'loading':
       default:
         return renderLoader();
@@ -301,7 +294,7 @@ export default function TimeTriadAssessment() {
   return (
     <Card className={cn(
       "w-full border-none transition-colors duration-300",
-      step === 'results' ? 'bg-transparent' : 'bg-[#322E46] text-white'
+       step === 'results' ? 'bg-transparent' : 'bg-[#322E46] text-white'
     )}>
       <AnimatePresence mode="wait">
         <motion.div
