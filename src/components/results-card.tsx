@@ -10,6 +10,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { 
+    standardAnalysisText, 
+    urgencyDominantText, 
+    importanceDominantText, 
+    circumstantialDominantText 
+} from '@/lib/analysis-texts';
 
 
 interface ResultsCardProps {
@@ -59,6 +65,15 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
   const dominantSphereKey = result.dominantSphere as keyof typeof sphereDetails;
   const dominantSphereInfo = sphereDetails[dominantSphereKey];
   const DominantIcon = dominantSphereInfo.icon;
+  
+  const analysisTextMap = {
+    'Urgência': urgencyDominantText,
+    'Importância': importanceDominantText,
+    'Circunstancial': circumstantialDominantText,
+  };
+
+  const specificAnalysis = analysisTextMap[dominantSphereKey];
+  const combinedAnalysis = specificAnalysis + '\n' + standardAnalysisText;
 
   return (
     <Card className="bg-white text-card-foreground">
@@ -115,7 +130,7 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
               <div className="flex w-full justify-center items-end gap-8 pt-4">
                   {Object.entries(percentages).map(([sphere, percentage]) => {
                       const sphereInfo = sphereDetails[sphere as keyof typeof sphereDetails];
-                      const size = 50 + (percentage * 2); 
+                      const size = 50 + (percentage * 4);
                       if (percentage === 0) return null;
                       return (
                           <Tooltip key={sphere}>
@@ -143,7 +158,7 @@ export default function ResultsCard({ result, onReset }: ResultsCardProps) {
         <div className="space-y-4">
             <h3 className="text-xl font-semibold text-foreground">Análise e Recomendações</h3>
             <div className="p-6 bg-slate-50 rounded-lg border border-slate-200 prose prose-sm max-w-none text-slate-800 prose-p:text-slate-700">
-                {result.analysis.split('\n').map((paragraph, index) => (
+                {combinedAnalysis.split('\n').map((paragraph, index) => (
                     paragraph.trim() && <p key={index}>{paragraph}</p>
                 ))}
             </div>

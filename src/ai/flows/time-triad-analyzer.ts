@@ -1,11 +1,10 @@
-
 // src/ai/flows/time-triad-analyzer.ts
 'use server';
 
 /**
- * @fileOverview Analyzes user's time allocation across Importance, Urgency, and Circumstantial spheres based on their assessment responses.
+ * @fileOverview Calculates user's time allocation scores across Importance, Urgency, and Circumstantial spheres.
  *
- * - analyzeTimeTriad - A function that handles the time triad analysis process.
+ * - analyzeTimeTriad - A function that handles the time triad score calculation.
  * - TimeTriadInput - The input type for the analyzeTimeTriad function.
  * - TimeTriadOutput - The return type for the analyzeTimeTriad function.
  */
@@ -25,31 +24,12 @@ const TimeTriadOutputSchema = z.object({
   urgencyScore: z.number().describe('A pontuação total para a esfera da Urgência.'),
   circumstantialScore: z.number().describe('A pontuação total para a esfera Circunstancial.'),
   dominantSphere: z.enum(["Importância", "Urgência", "Circunstancial"]).describe('A esfera (Importância, Urgência ou Circunstancial) com a maior pontuação.'),
-  analysis: z.string().describe('Uma análise da alocação de tempo do usuário nas três esferas e recomendações personalizadas, em português do Brasil.'),
 });
 export type TimeTriadOutput = z.infer<typeof TimeTriadOutputSchema>;
 
 export async function analyzeTimeTriad(input: TimeTriadInput): Promise<TimeTriadOutput> {
   return analyzeTimeTriadFlow(input);
 }
-
-const prompt = ai.definePrompt({
-  name: 'timeTriadAnalysisPrompt',
-  input: {schema: TimeTriadInputSchema},
-  output: {schema: TimeTriadOutputSchema},
-  prompt: `Você é um especialista em gestão de tempo e produtividade, especializado na metodologia da Tríade do Tempo. Sua resposta DEVE ser em português do Brasil. Você está analisando a alocação de tempo de um usuário com base em suas respostas a uma série de perguntas relacionadas a atividades de Importância, Urgência e Circunstanciais.
-
-  O usuário forneceu as seguintes respostas (de 1 a 5) para cada esfera:
-
-  Respostas de Importância: {{{importanceResponses}}}
-  Respostas de Urgência: {{{urgencyResponses}}}
-  Respostas Circunstanciais: {{{circumstantialResponses}}}
-
-  Calcule a pontuação total para cada esfera somando as respostas. Determine a esfera dominante (a esfera com a maior pontuação). Forneça uma análise detalhada sobre a alocação de tempo do usuário entre as três esferas. Ofereça recomendações personalizadas e práticas sobre como o usuário pode direcionar seu tempo e energia para a esfera da Importância, reduzindo o tempo gasto em atividades de Urgência e Circunstanciais.
-
-  Sua análise deve incluir passos específicos e acionáveis que o usuário pode tomar para melhorar suas habilidades de gestão do tempo e aumentar seu foco em atividades de alto impacto. Leve em consideração que pontuações altas nas esferas de Urgência e Circunstancial indicam a necessidade de melhores habilidades de planejamento, priorização e delegação. A resposta deve ser formatada com parágrafos separados por quebras de linha.
-`,
-});
 
 const analyzeTimeTriadFlow = ai.defineFlow(
   {
@@ -62,12 +42,6 @@ const analyzeTimeTriadFlow = ai.defineFlow(
     const urgencyScore = input.urgencyResponses.reduce((sum, response) => sum + response, 0);
     const circumstantialScore = input.circumstantialResponses.reduce((sum, response) => sum + response, 0);
 
-    const {output} = await prompt(input);
-
-    output!.importanceScore = importanceScore
-    output!.urgencyScore = urgencyScore
-    output!.circumstantialScore = circumstantialScore
-
     let dominantSphere: "Importância" | "Urgência" | "Circunstancial" = 'Importância';
     if (urgencyScore >= importanceScore && urgencyScore >= circumstantialScore) {
       dominantSphere = 'Urgência';
@@ -75,8 +49,11 @@ const analyzeTimeTriadFlow = ai.defineFlow(
       dominantSphere = 'Circunstancial';
     }
 
-    output!.dominantSphere = dominantSphere;
-
-    return output!;
+    return {
+        importanceScore,
+        urgencyScore,
+        circumstantialScore,
+        dominantSphere
+    };
   }
 );

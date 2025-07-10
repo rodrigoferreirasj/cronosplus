@@ -57,7 +57,8 @@ export default function TimeTriadAssessment() {
     if (savedResult) {
       try {
         const parsedResult = JSON.parse(savedResult);
-        if (parsedResult.analysis && parsedResult.dominantSphere) {
+        // A simple validation to check if the cookie data is what we expect
+        if (parsedResult.dominantSphere) {
           setResult(parsedResult);
           setStep('results');
           return;
@@ -75,6 +76,7 @@ export default function TimeTriadAssessment() {
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
+    // Fisher-Yates shuffle
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -106,7 +108,14 @@ export default function TimeTriadAssessment() {
     if (response.success) {
       setResult(response.data);
       setStep('results');
-      Cookies.set(COOKIE_NAME, JSON.stringify(response.data), { expires: 365 });
+      // Store a simplified version of the result, without the AI analysis
+      const resultToStore: TimeTriadOutput = {
+          importanceScore: response.data.importanceScore,
+          urgencyScore: response.data.urgencyScore,
+          circumstantialScore: response.data.circumstantialScore,
+          dominantSphere: response.data.dominantSphere,
+      };
+      Cookies.set(COOKIE_NAME, JSON.stringify(resultToStore), { expires: 365 });
     } else {
       toast({
         variant: 'destructive',
@@ -164,7 +173,7 @@ export default function TimeTriadAssessment() {
   };
   
   const renderLoader = () => (
-    <Card className="w-full border-none bg-[#322E46] text-white">
+    <Card className="w-full border-none bg-transparent sm:bg-[#322E46] text-white">
         <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
             <Loader className="h-16 w-16 animate-spin text-primary" />
             <p className="text-xl text-white">Carregando...</p>
@@ -184,21 +193,21 @@ export default function TimeTriadAssessment() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-start gap-4 p-4 bg-white rounded-lg border">
+              <div className="flex items-start gap-4 p-4 bg-white/90 rounded-lg border border-white/20">
                 <Gem className="h-8 w-8 text-green-600 mt-1" />
                 <div>
                   <h3 className="font-semibold text-green-800">Importância</h3>
                   <p className="text-sm text-gray-600">Atividades que trazem resultados significativos a longo prazo e estão alinhadas com suas metas e valores.</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-white rounded-lg border">
+               <div className="flex items-start gap-4 p-4 bg-white/90 rounded-lg border border-white/20">
                 <AlarmClock className="h-8 w-8 text-red-600 mt-1" />
                 <div>
                   <h3 className="font-semibold text-red-800">Urgência</h3>
                   <p className="text-sm text-gray-600">Atividades com prazo iminente, que geram estresse e a sensação de estar sempre "apagando incêndios".</p>
                 </div>
               </div>
-               <div className="flex items-start gap-4 p-4 bg-white rounded-lg border">
+               <div className="flex items-start gap-4 p-4 bg-white/90 rounded-lg border border-white/20">
                 <Wind className="h-8 w-8 text-orange-500 mt-1" />
                 <div>
                   <h3 className="font-semibold text-orange-800">Circunstancial</h3>
@@ -271,10 +280,10 @@ export default function TimeTriadAssessment() {
                   </AnimatePresence>
                 </CardContent>
                 <CardFooter className="flex justify-between">
-                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0} className="text-blue-400 hover:text-blue-300 border-blue-400 hover:border-blue-300">
+                    <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0}>
                         <ArrowLeft className="mr-2" /> Voltar
                     </Button>
-                    <span className="text-sm text-gray-400">Pressione Enter ou clique para avançar</span>
+                    <span className="text-sm text-gray-400 hidden sm:block">Pressione Enter ou clique para avançar</span>
                     <Button type="button" onClick={handleNext} disabled={!currentAnswer}>
                         Próxima <ArrowRight className="ml-2" />
                     </Button>
@@ -294,7 +303,7 @@ export default function TimeTriadAssessment() {
   return (
     <Card className={cn(
       "w-full border-none transition-colors duration-300",
-       step === 'results' ? 'bg-transparent' : 'bg-[#322E46] text-white'
+       step === 'results' ? 'bg-transparent' : 'bg-[#322E46] text-white sm:shadow-lg sm:rounded-lg'
     )}>
       <AnimatePresence mode="wait">
         <motion.div
