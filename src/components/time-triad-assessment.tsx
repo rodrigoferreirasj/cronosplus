@@ -120,7 +120,7 @@ export default function TimeTriadAssessment() {
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
-    // Fisher-Yates shuffle
+    // Fisher-Yates shuffle - Only run on client
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -228,7 +228,7 @@ export default function TimeTriadAssessment() {
   );
 
   const renderContent = () => {
-    if (step === 'loading') {
+    if (step === 'loading' || !isClient) {
         return renderLoader();
     }
     
@@ -412,14 +412,6 @@ export default function TimeTriadAssessment() {
     return 'shadow-lg rounded-lg bg-card text-card-foreground';
   };
   
-  if (!isClient) {
-    return (
-      <Card className={cn("w-full transition-colors duration-300", getCardClasses())}>
-        {renderLoader()}
-      </Card>
-    );
-  }
-
   return (
     <Card className={cn("w-full transition-colors duration-300", getCardClasses())}>
        <AnimatePresence mode="wait">
