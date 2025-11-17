@@ -70,6 +70,12 @@ export default function TimeTriadAssessment() {
   const { toast } = useToast();
 
   const totalQuestions = allQuestions.length;
+  
+  const initialQuestions = [
+      ...importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i })),
+      ...urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i })),
+      ...circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i })),
+  ];
 
   const form = useForm<z.infer<typeof combinedSchema>>({
     resolver: zodResolver(combinedSchema),
@@ -80,7 +86,7 @@ export default function TimeTriadAssessment() {
       role: '',
       email: '',
       whatsapp: '',
-      answers: [],
+      answers: new Array(initialQuestions.length).fill(''),
     },
   });
   
@@ -123,7 +129,15 @@ export default function TimeTriadAssessment() {
     }
     
     setAllQuestions(combined);
-    form.reset({ answers: new Array(combined.length).fill('') });
+    form.reset({
+        firstName: '',
+        lastName: '',
+        company: '',
+        role: '',
+        email: '',
+        whatsapp: '',
+        answers: new Array(combined.length).fill('') 
+    });
     setStep('welcome');
 
   }, [isClient, form]);
@@ -142,6 +156,7 @@ export default function TimeTriadAssessment() {
     };
     
     setUserData(currentUserData);
+    Cookies.set(USER_DATA_COOKIE_NAME, JSON.stringify(currentUserData), { expires: 365 });
 
     const separatedAnswers = {
       importance: new Array(importanceQuestions.length).fill(0),
@@ -159,10 +174,7 @@ export default function TimeTriadAssessment() {
     if (response.success) {
       setResult(response.data);
       setStep('results');
-
       Cookies.set(COOKIE_NAME, JSON.stringify(response.data), { expires: 365 });
-      Cookies.set(USER_DATA_COOKIE_NAME, JSON.stringify(currentUserData), { expires: 365 });
-
     } else {
       toast({
         variant: 'destructive',
@@ -202,12 +214,6 @@ export default function TimeTriadAssessment() {
 
   const handleAnswer = (value: string) => {
     form.setValue(`answers.${currentQuestionIndex}`, value, { shouldValidate: true });
-    
-    setTimeout(() => {
-      if (currentQuestionIndex < totalQuestions - 1) {
-        setCurrentQuestionIndex(prev => prev + 1);
-      }
-    }, 200);
   };
 
   const handleNext = async () => {
@@ -445,3 +451,5 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
+
+    
