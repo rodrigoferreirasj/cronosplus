@@ -1,13 +1,13 @@
-
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { Gem, AlarmClock, Wind, Loader, ArrowRight, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Cookies from 'js-cookie';
+import emailjs from '@emailjs/browser';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,12 +30,17 @@ const userInfoSchema = z.object({
   whatsapp: z.string().min(14, 'WhatsApp inválido.'),
 });
 
+const allQuestionsRaw = [
+    ...importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i })),
+    ...urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i })),
+    ...circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i })),
+];
+
 const assessmentSchema = z.object({
-  answers: z.array(z.string().min(1, 'Por favor, responda a esta pergunta.')),
+  answers: z.array(z.string().min(1, 'Por favor, responda a esta pergunta.')).length(allQuestionsRaw.length),
 });
 
 const combinedSchema = userInfoSchema.merge(assessmentSchema);
-
 
 export type UserData = z.infer<typeof userInfoSchema>;
 
@@ -66,6 +71,7 @@ export default function TimeTriadAssessment() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [allQuestions, setAllQuestions] = useState<ShuffledQuestion[]>([]);
   const [isClient, setIsClient] = useState(false);
+  const isSubmittingEmail = useRef(false);
 
   const { toast } = useToast();
 
@@ -123,6 +129,7 @@ export default function TimeTriadAssessment() {
     
     const combined = [...mappedImportance, ...mappedUrgency, ...mappedCircumstantial];
     
+    // Fisher-Yates shuffle
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];
@@ -140,10 +147,12 @@ export default function TimeTriadAssessment() {
     });
     setStep('welcome');
 
-  }, [isClient, form]);
+  }, [isClient]);
 
 
   async function onSubmit(data: z.infer<typeof combinedSchema>) {
+    if (isSubmittingEmail.current) return;
+    isSubmittingEmail.current = true;
     setStep('loading');
     
     const currentUserData: UserData = {
@@ -175,7 +184,58 @@ export default function TimeTriadAssessment() {
       setResult(response.data);
       setStep('results');
       Cookies.set(COOKIE_NAME, JSON.stringify(response.data), { expires: 365 });
+      
+      // Send email with EmailJS
+      try {
+        const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
+        const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
+        const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
+
+        if (!serviceId || !templateId || !publicKey) {
+          throw new Error("EmailJS credentials not found in environment variables.");
+        }
+        
+        const totalScore = response.data.importanceScore + response.data.urgencyScore + response.data.circumstantialScore;
+        const percentages = {
+            Importância: totalScore > 0 ? (response.data.importanceScore / totalScore) * 100 : 0,
+            Urgência: totalScore > 0 ? (response.data.urgencyScore / totalScore) * 100 : 0,
+            Circunstancial: totalScore > 0 ? (response.data.circumstantialScore / totalScore) * 100 : 0,
+        };
+
+        const templateParams = {
+          user_origem: "Cronos+ Assessment",
+          user_name: `${currentUserData.firstName} ${currentUserData.lastName}`,
+          user_position: currentUserData.role,
+          user_company: currentUserData.company,
+          user_email: currentUserData.email,
+          user_whatsapp: currentUserData.whatsapp,
+          assessment_name: "Tríade do Tempo",
+          timestamp: new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
+          assessment_summary_block: `Esfera Dominante: ${response.data.dominantSphere}`,
+          assessment_details_block: `
+            Pontuação Importância: ${response.data.importanceScore} (${percentages.Importância.toFixed(1)}%)
+            Pontuação Urgência: ${response.data.urgencyScore} (${percentages.Urgência.toFixed(1)}%)
+            Pontuação Circunstancial: ${response.data.circumstantialScore} (${percentages.Circunstancial.toFixed(1)}%)
+          `.trim(),
+          assessment_tags: "#cronos-plus #triade-do-tempo"
+        };
+        
+        await emailjs.send(serviceId, templateId, templateParams, publicKey);
+        toast({ title: 'E-mail enviado com sucesso!', description: 'O resumo foi enviado para o administrador.' });
+
+      } catch (error) {
+        console.error("Failed to send email with EmailJS:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Enviar E-mail',
+            description: 'Não foi possível enviar o resumo dos resultados. Por favor, tente novamente.',
+        });
+      } finally {
+        isSubmittingEmail.current = false;
+      }
+
     } else {
+      isSubmittingEmail.current = false;
       toast({
         variant: 'destructive',
         title: 'Erro na Análise',
@@ -191,6 +251,8 @@ export default function TimeTriadAssessment() {
     setResult(null);
     setUserData(null);
     setCurrentQuestionIndex(0);
+    
+    // Re-shuffle questions for a new test
     const mappedImportance = importanceQuestions.map((q, i) => ({ ...q, sphere: 'importance' as const, originalIndex: i }));
     const mappedUrgency = urgencyQuestions.map((q, i) => ({ ...q, sphere: 'urgency' as const, originalIndex: i }));
     const mappedCircumstantial = circumstantialQuestions.map((q, i) => ({ ...q, sphere: 'circumstantial' as const, originalIndex: i }));
@@ -200,6 +262,7 @@ export default function TimeTriadAssessment() {
       [combined[i], combined[j]] = [combined[j], combined[i]];
     }
     setAllQuestions(combined);
+    
     form.reset({
       firstName: '',
       lastName: '',
@@ -451,5 +514,3 @@ export default function TimeTriadAssessment() {
     </Card>
   );
 }
-
-    
